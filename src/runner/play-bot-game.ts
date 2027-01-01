@@ -2,7 +2,7 @@ import type { Dictionary } from "../engine/dictionary.ts";
 import { playMove, startGame, type Game } from "../engine/game.ts";
 import { readMove } from "../engine/move.ts";
 import type { Random } from "../engine/random.ts";
-import type { PythonBot } from "./python-bot.ts";
+import type { Bot } from "./bot.ts";
 
 export type BotGame = {
   game: Game;
@@ -11,32 +11,37 @@ export type BotGame = {
   slowestMoveMs: number;
 };
 
-/**
- * Plays one game. The first late, failed or illegal move ends it, and the bot keeps the points
- * it had by then.
- */
-export async function playBotGame(
-  bot: PythonBot,
+export type BotTurn = { game: Game; tookMs: number } | { endedEarly: string; tookMs: number };
+
+/** Asks for one move and plays it. A late, failed or illegal move ends the game. */
+export async function playBotTurn(
+  bot: Bot,
+  game: Game,
   dictionary: Dictionary,
   random: Random,
-): Promise<BotGame> {
+): Promise<BotTurn> {
+  const loadProblem = await bot.load();
+  if (loadProblem !== undefined) return { endedEarly: loadProblem, tookMs: 0 };
+
+  const response = await bot.move(game);
+  const { tookMs } = response;
+  if (!response.ok) return { endedEarly: response.reason, tookMs };
+
+  const read = readMove(response.answer);
+  const result = read.legal ? playMove(game, read.move, dictionary, random) : read;
+  if (!result.legal) return { endedEarly: `illegal move: ${result.reason}`, tookMs };
+  return { game: result.game, tookMs };
+}
+
+/** Plays one game. A bot whose game ends early keeps the points it had by then. */
+export async function playBotGame(bot: Bot, dictionary: Dictionary, random: Random): Promise<BotGame> {
   let game = startGame(random);
   let slowestMoveMs = 0;
   while (game.wordsLeft > 0) {
-    const loadProblem = await bot.load();
-    if (loadProblem !== undefined) return { game, endedEarly: loadProblem, slowestMoveMs };
-
-    const started = performance.now();
-    const response = await bot.move(game);
-    slowestMoveMs = Math.max(slowestMoveMs, performance.now() - started);
-    if (!response.ok) return { game, endedEarly: response.reason, slowestMoveMs };
-
-    const read = readMove(response.answer);
-    const result = read.legal ? playMove(game, read.move, dictionary, random) : read;
-    if (!result.legal) {
-      return { game, endedEarly: `illegal move: ${result.reason}`, slowestMoveMs };
-    }
-    game = result.game;
+    const turn = await playBotTurn(bot, game, dictionary, random);
+    slowestMoveMs = Math.max(slowestMoveMs, turn.tookMs);
+    if ("endedEarly" in turn) return { game, endedEarly: turn.endedEarly, slowestMoveMs };
+    game = turn.game;
   }
   return { game, slowestMoveMs };
 }

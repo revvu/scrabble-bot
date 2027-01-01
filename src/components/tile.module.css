@@ -1,0 +1,47 @@
+/* Whoever places a tile sets --tile, the length of its side. */
+.tile {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--tile);
+  height: var(--tile);
+  border-radius: calc(var(--tile) * 0.067);
+  background: linear-gradient(in oklab 168deg, #f2d9aa 0%, #e6c48a 100%);
+  box-shadow: 0 calc(var(--tile) * 0.045) 0 #bf9152;
+  color: var(--ink);
+  font-size: calc(var(--tile) * 0.642);
+  font-weight: 500;
+  line-height: 1;
+  user-select: none;
+}
+
+/* A tile that is moving, or that the last move placed. */
+.fresh {
+  border: max(1px, calc(var(--tile) * 0.044)) solid var(--ink);
+  background: linear-gradient(in oklab 168deg, #fff6de 0%, #ffe9b6 100%) border-box;
+}
+
+.lifted {
+  box-shadow:
+    0 calc(var(--tile) * 0.045) 0 #bf9152,
+    0 12px 20px #2a1d1457;
+}
+
+.blank {
+  color: var(--red);
+}
+
+.value {
+  position: absolute;
+  right: 8%;
+  bottom: 5%;
+  font-size: 0.345em;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.fresh .value {
+  right: 6%;
+  bottom: 2%;
+}

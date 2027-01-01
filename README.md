@@ -2,11 +2,22 @@
 
 A word game for one player, and for the Python bots you write to play it. You get 7 words to score as many points as you can.
 
-This repository holds the rules engine and a command that plays a bot and prints its scores.
+It is a website: play a game yourself, watch a bot play, write one in the browser and test it on 50 games, and read how it all works. A command plays a bot in the terminal too.
 
-## Run a bot
+## Run the website
 
-You need Node 22.18 or newer and Python 3.9 or newer.
+You need Node 22.18 or newer.
+
+```sh
+npm install
+npm run dev
+```
+
+Then open http://localhost:3000. `npm run build` and `npm start` run the version for production. There is no database and there are no accounts: bots are kept in the browser that wrote them.
+
+## Run a bot in the terminal
+
+This also needs Python 3.9 or newer.
 
 ```sh
 npm run bot -- bots/first_word.py
@@ -49,9 +60,9 @@ Columns are `"A"` to `"O"` and rows are 1 to 15, with row 1 at the top.
 
 - Each move has 0.5 seconds, and loading the file has 5 seconds.
 - **The first move that is late, illegal or raises an error ends the game.** The bot keeps the points it had by then.
-- Only Python's standard library is available.
+- Only Python's standard library is available. In the browser, threads, processes and the network are not.
 - The file is loaded once and plays all the games, so reset anything you remember when `words_left` is 7. It is loaded again after a late move.
-- `print()` shows up in the terminal and does not affect the game.
+- `print()` shows up in the terminal, or in the browser's console, and does not affect the game.
 
 ## Rules
 
@@ -64,14 +75,21 @@ Columns are `"A"` to `"O"` and rows are 1 to 15, with row 1 at the top.
 
 ## What is where
 
-- `src/engine` holds the rules. It uses nothing from Node, so a browser can run it too.
-- `src/runner` starts a bot, times its moves and plays its games.
+- `src/engine` holds the rules. The website and the terminal both use it.
+- `src/runner` plays a bot's games. `bot_contract.py` is the Python side of `make_move()`, which the website and the terminal share.
+- `src/browser` runs bots in a web worker with Pyodide, and keeps saved bots.
+- `src/app` holds the pages. `src/table`, `src/watch`, `src/editor` and `src/guide` hold what is on them, and `src/components` and `src/charts` what they share.
 - `data` holds the word list, the additions to it and the starting letters.
 
-Run `npm install` once, then `npm run check` for the type check and the tests.
+## Check a change
+
+- `npm run check` runs the type check and the tests of the rules, the terminal command and the guide.
+- `npm run test:browser` builds the website and plays through it in Google Chrome.
 
 ## Notices
 
 The dictionary is the public domain ENABLE word list with 9 additions. See [data/NOTICE.md](data/NOTICE.md).
+
+The website serves [Pyodide](https://github.com/pyodide/pyodide) under the Mozilla Public License 2.0, and the fonts Jost and IBM Plex Mono under the SIL Open Font License 1.1.
 
 Scrabble is a trademark of Hasbro in the United States and Canada and of Mattel elsewhere. This project is not affiliated with or endorsed by either.

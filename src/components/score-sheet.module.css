@@ -1,0 +1,77 @@
+.sheet {
+  container-type: inline-size;
+  padding: 4px 20px 0;
+  border-radius: 3px;
+  background: #fff;
+  box-shadow: var(--paper-shadow);
+  font-weight: 500;
+}
+
+.sheet table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 18px;
+  line-height: 26px;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 42px;
+  border-bottom: 2px solid var(--ink);
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 26px;
+}
+
+.head h2 {
+  font-size: 20px;
+  line-height: 28px;
+}
+
+.sheet td {
+  height: 30px;
+  padding: 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.sheet td:first-child {
+  max-width: 0;
+  width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sheet td:last-child {
+  padding-left: 10px;
+  text-align: right;
+}
+
+.sheet tr.next {
+  color: var(--red);
+  font-weight: 600;
+}
+
+@container (max-width: 230px) {
+  .head {
+    font-size: 16px;
+  }
+}
+
+.total {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 52px;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 28px;
+}
+
+.total output {
+  font-size: 36px;
+  font-weight: 700;
+  line-height: 44px;
+}

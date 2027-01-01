@@ -1,0 +1,141 @@
+.page {
+  display: grid;
+  grid-template-columns: minmax(0, 588px) minmax(0, 710px);
+  justify-content: space-between;
+  gap: 0 40px;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 20px 40px 40px;
+}
+
+.title {
+  grid-column: 1 / -1;
+  min-height: 134px;
+}
+
+.title p {
+  margin-top: 2px;
+}
+
+.games {
+  container-type: inline-size;
+}
+
+.board {
+  --unit: calc(100cqw / 588);
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  gap: calc(2.12 * var(--unit));
+  padding: calc(15 * var(--unit));
+  border-radius: 4px;
+  background: var(--cream);
+  box-shadow:
+    0 2px 0 #b9b08f,
+    0 16px 34px #2a1d1438;
+}
+
+.game {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 1;
+  background: var(--square);
+  font-size: calc(23 * var(--unit));
+  font-weight: 600;
+}
+
+.playing {
+  background: var(--pink);
+}
+
+.finished {
+  border-radius: 4px;
+  background: linear-gradient(in oklab 168deg, #f2d9aa 0%, #e6c48a 100%);
+  box-shadow: 0 calc(2 * var(--unit)) 0 #bf9152;
+}
+
+.early {
+  color: var(--red);
+}
+
+.words {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  margin-top: 20px;
+  font-size: 20px;
+}
+
+.words strong {
+  font-weight: 600;
+}
+
+.slowest {
+  margin-top: 4px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 62px;
+}
+
+.chart {
+  position: relative;
+}
+
+.chart h2 {
+  position: absolute;
+  top: -46px;
+}
+
+.problems {
+  grid-column: 1 / -1;
+  margin-top: 32px;
+}
+
+.problems li {
+  margin-top: 12px;
+  padding: 14px 20px;
+  border-radius: 3px;
+  background: #fff;
+  box-shadow: var(--paper-shadow);
+}
+
+.problems pre {
+  margin-top: 6px;
+  overflow: auto;
+  font-size: 15px;
+  line-height: 23px;
+}
+
+@media (max-width: 940px) {
+  .page {
+    grid-template-columns: minmax(0, 710px);
+    justify-content: center;
+    padding: 12px 16px 32px;
+  }
+
+  .title {
+    min-height: 0;
+    margin-bottom: 20px;
+  }
+
+  .title h1 {
+    font-size: 34px;
+    line-height: 42px;
+  }
+
+  .actions {
+    margin-top: 24px;
+  }
+
+  .chart {
+    margin-top: 32px;
+  }
+
+  .chart h2 {
+    position: static;
+  }
+}

@@ -1,0 +1,73 @@
+.buttons {
+  display: grid;
+  gap: 12px;
+}
+
+.below .buttons,
+.row {
+  display: contents;
+}
+
+.row > button {
+  min-width: 150px;
+}
+
+.message {
+  min-height: 24px;
+  margin-top: 12px;
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 24px;
+}
+
+.letters {
+  width: min(470px, calc(100vw - 32px));
+  padding: 20px 24px 24px;
+  border: 2px solid var(--ink);
+  border-radius: 5px;
+  background: #fff;
+  color: var(--ink);
+}
+
+.letters::backdrop {
+  background: #2a1d1466;
+}
+
+.letters h2 {
+  margin-bottom: 14px;
+}
+
+.letters ul {
+  --tile: 48px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 48px);
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.letters li button {
+  display: block;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  cursor: pointer;
+}
+
+@media (max-width: 600px) {
+  .buttons {
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 8px;
+  }
+
+  .buttons > button {
+    padding: 0 6px;
+    font-size: 17px;
+  }
+
+  .row > button {
+    flex: 1;
+    min-width: 0;
+    padding: 0 6px;
+  }
+}

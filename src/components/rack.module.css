@@ -1,0 +1,71 @@
+.row {
+  --unit: calc(100cqw / 556);
+  --tile: calc(58 * var(--unit));
+  position: relative;
+  height: calc(100 * var(--unit));
+}
+
+.back {
+  position: absolute;
+  top: calc(42 * var(--unit));
+  left: 0;
+  width: calc(480 * var(--unit));
+  height: calc(44 * var(--unit));
+  border-radius: 5px;
+  background: #8c5a2b;
+}
+
+.front {
+  position: absolute;
+  top: calc(60 * var(--unit));
+  left: 0;
+  width: calc(480 * var(--unit));
+  height: calc(32 * var(--unit));
+  border-top: 2px solid #ddaa72;
+  border-radius: 0 0 5px 5px;
+  background: linear-gradient(in oklab 180deg, #cb9256 0%, #b57b41 100%);
+  box-shadow: 0 10px 20px #2a1d1442;
+  pointer-events: none;
+}
+
+.slot {
+  position: absolute;
+  top: calc(6 * var(--unit));
+  left: calc((22 + 63 * var(--slot)) * var(--unit));
+  width: var(--tile);
+  height: var(--tile);
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+}
+
+button.slot {
+  cursor: grab;
+  touch-action: none;
+  transition: translate 120ms;
+}
+
+/* The front of the rack covers the lower edge of a tile, so the whole tile is raised. */
+button.slot[aria-pressed="true"] {
+  translate: 0 calc(-12 * var(--unit));
+}
+
+button.slot[aria-pressed="true"] > span {
+  border: 2px solid var(--ink);
+}
+
+.bag {
+  position: absolute;
+  top: calc(-12 * var(--unit));
+  left: calc(484 * var(--unit));
+  display: block;
+  width: calc(72 * var(--unit));
+  height: calc(84 * var(--unit));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button.slot {
+    transition: none;
+  }
+}

@@ -1,0 +1,209 @@
+.page {
+  display: grid;
+  grid-template-columns: minmax(0, 400px) minmax(0, 900px);
+  grid-template-rows: auto 1fr;
+  justify-content: space-between;
+  gap: 28px 40px;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 10px 40px 40px;
+}
+
+.about {
+  display: flex;
+  flex-direction: column;
+  grid-row: 1 / 3;
+  /* As tall as the editor and the part below it. */
+  min-height: 774px;
+}
+
+.about p {
+  margin-top: 8px;
+}
+
+.label {
+  margin-top: 50px;
+  font-weight: 600;
+}
+
+.name {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 56px;
+  margin-top: 7px;
+  padding: 0 15px;
+  border: 2px solid var(--ink);
+  border-radius: 5px;
+  background: #fff;
+}
+
+.name:focus-within {
+  outline: 3px solid var(--dark-blue);
+  outline-offset: 2px;
+}
+
+.name input {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  font-size: 21px;
+  font-weight: 500;
+}
+
+.saved {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--green);
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.about .problem {
+  color: var(--red);
+  font-weight: 600;
+}
+
+.bots {
+  margin-top: 30px;
+}
+
+.bots h2 {
+  font-size: 19px;
+  line-height: 28px;
+}
+
+.bots ul {
+  max-height: 180px;
+  overflow: auto;
+}
+
+.bots li {
+  border-bottom: 1px solid #2a1d1429;
+}
+
+.bots a {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 5px 0;
+  text-decoration: none;
+}
+
+.bots a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.bots a[aria-current] {
+  font-weight: 600;
+}
+
+.bots span + span {
+  color: var(--quiet);
+  font-weight: 500;
+}
+
+.actions {
+  display: grid;
+  gap: 12px;
+  margin-top: auto;
+  padding-top: 30px;
+}
+
+.actions > * {
+  min-height: 56px;
+}
+
+.editor {
+  display: flex;
+  flex-direction: column;
+  height: 500px;
+  margin-top: 6px;
+  border-radius: 3px;
+  background: #fff;
+  box-shadow: var(--paper-shadow);
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  height: 52px;
+  margin: 0 24px;
+  border-bottom: 1px solid var(--line);
+}
+
+.bar code {
+  margin-right: auto;
+}
+
+.code {
+  flex: 1;
+  min-height: 0;
+}
+
+.code:focus-within {
+  outline: 3px solid var(--dark-blue);
+  outline-offset: 2px;
+}
+
+.returns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 436px;
+  gap: 24px;
+}
+
+.returns pre {
+  margin: 8px 0;
+}
+
+/* The corner of the board that the example needs. */
+.returns > :last-child {
+  --board-px: 1px;
+}
+
+@media (max-width: 1100px) {
+  .returns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .returns > :last-child {
+    --board-px: min(1px, (100vw - 32px) / 436);
+  }
+}
+
+@media (max-width: 940px) {
+  .page {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 8px 16px 32px;
+  }
+
+  .about {
+    grid-row: auto;
+    min-height: 0;
+  }
+
+  .label {
+    margin-top: 20px;
+  }
+
+  .bar {
+    gap: 20px;
+    margin: 0 14px;
+  }
+}
+
+@media (max-width: 480px) {
+  .bar {
+    justify-content: flex-end;
+  }
+
+  .bar code {
+    display: none;
+  }
+}

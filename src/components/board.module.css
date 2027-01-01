@@ -1,0 +1,67 @@
+.board {
+  position: relative;
+  container-type: inline-size;
+  width: calc(var(--board-width) * var(--board-px));
+  aspect-ratio: var(--board-width) / var(--board-height);
+  border-radius: 4px;
+  background: var(--cream);
+  box-shadow:
+    0 2px 0 #b9b08f,
+    0 16px 34px #2a1d1438;
+}
+
+.squares {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.squares text {
+  font-family: var(--sans);
+  font-weight: 600;
+  text-anchor: middle;
+}
+
+/* On a phone the names of a whole board would be too small to read. */
+@container (max-width: 560px) {
+  .whole .names {
+    display: none;
+  }
+}
+
+.square {
+  --unit: calc(100cqw / var(--board-width));
+  --tile: calc(var(--pitch) * 0.9375 * var(--unit));
+  position: absolute;
+  left: calc((30 + var(--column) * var(--pitch) + 1) * var(--unit));
+  top: calc((30 + var(--row) * var(--pitch) + 1) * var(--unit));
+  display: flex;
+  justify-content: center;
+  width: calc((var(--pitch) - 2) * var(--unit));
+  height: calc((var(--pitch) - 2) * var(--unit));
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: none;
+}
+
+button.square {
+  cursor: pointer;
+}
+
+button.square:focus-visible {
+  z-index: 1;
+}
+
+.held {
+  cursor: grab;
+  touch-action: none;
+}
+
+.waiting button.square:not(.held):hover {
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+
+.target {
+  border: 2px dashed var(--ink);
+}

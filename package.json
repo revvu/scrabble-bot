@@ -7,13 +7,36 @@
     "node": ">=22.18"
   },
   "scripts": {
+    "dev": "npm run copy-runtime && next dev",
+    "build": "npm run copy-runtime && next build",
+    "start": "next start",
+    "copy-runtime": "node scripts/copy-runtime.ts",
     "bot": "node src/cli.ts",
-    "typecheck": "tsc",
+    "typecheck": "next typegen && tsc",
     "test": "node --test \"test/*.test.ts\"",
-    "check": "npm run typecheck && npm test"
+    "check": "npm run typecheck && npm test",
+    "test:browser": "npm run build && playwright test"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
     "typescript": "^7.1.2"
+  },
+  "dependencies": {
+    "@codemirror/commands": "^6.11.2",
+    "@codemirror/lang-python": "^6.2.1",
+    "@codemirror/language": "^6.13.1",
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.44.5",
+    "@fontsource-variable/jost": "^6.0.1",
+    "@fontsource/ibm-plex-mono": "^6.0.2",
+    "@lezer/highlight": "^1.2.5",
+    "codemirror": "^6.0.2",
+    "next": "^16.5.3",
+    "pyodide": "^314.0.8",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   }
 }

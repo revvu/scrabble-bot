@@ -1,6 +1,6 @@
 """A very simple bot: it plays the first word it finds.
 
-Copy this file to start your own bot. README.md explains what make_move() receives and returns.
+Copy this file to start your own bot. README.md explains make_move().
 """
 
 from itertools import permutations

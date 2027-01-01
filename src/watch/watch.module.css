@@ -1,0 +1,96 @@
+.status {
+  margin-top: 14px;
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 24px;
+}
+
+.status a {
+  display: inline-block;
+  margin-top: 8px;
+}
+
+.problem {
+  color: var(--red);
+  font-weight: 600;
+}
+
+.trace {
+  margin-top: 20px;
+  padding: 14px 20px;
+  overflow: auto;
+  border-radius: 3px;
+  background: #fff;
+  box-shadow: var(--paper-shadow);
+  font-size: 15px;
+  line-height: 23px;
+}
+
+.pause {
+  width: 140px;
+}
+
+.next {
+  width: 170px;
+}
+
+.test {
+  width: 180px;
+}
+
+.speeds {
+  display: flex;
+  align-items: center;
+  margin: 0 0 0 auto;
+  padding: 0;
+  border: 0;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.speeds legend {
+  float: left;
+  margin-right: 10px;
+  padding: 0;
+}
+
+.speeds label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 54px;
+  border: 2px solid var(--ink);
+  margin-left: -2px;
+  cursor: pointer;
+}
+
+.speeds label:first-of-type {
+  border-radius: 5px 0 0 5px;
+}
+
+.speeds label:last-of-type {
+  border-radius: 0 5px 5px 0;
+}
+
+.speeds label:has(:checked) {
+  background: var(--ink);
+  color: #fff;
+}
+
+.speeds label:has(:focus-visible) {
+  z-index: 1;
+  outline: 3px solid var(--dark-blue);
+  outline-offset: 2px;
+}
+
+@media (max-width: 600px) {
+  .pause,
+  .next {
+    flex: 1;
+  }
+
+  .speeds {
+    margin-left: 0;
+  }
+}

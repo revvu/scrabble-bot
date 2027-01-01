@@ -2,11 +2,18 @@ import { spawn, type ChildProcessByStdio } from "node:child_process";
 import type { Readable, Writable } from "node:stream";
 import { fileURLToPath } from "node:url";
 import type { Game } from "../engine/game.ts";
-import { countLetters } from "../engine/letters.ts";
+import {
+  describePosition,
+  LATE_LOAD,
+  LATE_MOVE,
+  loadFailure,
+  moveFailure,
+  parseBody,
+  type Bot,
+  type BotAnswer,
+} from "./bot.ts";
 import { LOAD_LIMIT_MS, MOVE_LIMIT_MS } from "./limits.ts";
 import { WORD_LIST_FILES } from "./word-lists.ts";
-
-export type BotAnswer = { ok: true; answer: unknown } | { ok: false; reason: string };
 
 type Message = { kind: string; body: string };
 
@@ -15,18 +22,12 @@ const LONGEST_MESSAGE = 100_000;
 const IN_OWN_GROUP = process.platform !== "win32";
 
 function botEnvironment(): NodeJS.ProcessEnv {
-  const kept = Object.entries(process.env).filter(([name]) => !name.startsWith("PYTHON"));
-  // A fixed hash seed keeps the order of a set of strings the same, so a seeded game can repeat.
-  return { ...Object.fromEntries(kept), PYTHONHASHSEED: "0", PYTHONDONTWRITEBYTECODE: "1" };
-}
-
-/** A bot could write to the runner by itself, so a message may hold anything. */
-function parse(body: string): unknown {
-  try {
-    return JSON.parse(body);
-  } catch {
-    return body;
+  const environment = { ...process.env };
+  for (const name of Object.keys(environment)) {
+    if (name.startsWith("PYTHON")) delete environment[name];
   }
+  // A fixed hash seed keeps the order of a set of strings the same, so a seeded game can repeat.
+  return Object.assign(environment, { PYTHONHASHSEED: "0", PYTHONDONTWRITEBYTECODE: "1" });
 }
 
 /** One running Python process that holds a loaded bot. */
@@ -111,7 +112,7 @@ class BotProcess {
 }
 
 /** A bot file that can be asked for moves. It is loaded again after its process was stopped. */
-export class PythonBot {
+export class PythonBot implements Bot {
   readonly #file: string;
   readonly #python: string;
   #process: BotProcess | undefined;
@@ -121,7 +122,6 @@ export class PythonBot {
     this.#python = python;
   }
 
-  /** Loads the bot unless it is already loaded. Returns what went wrong, if anything did. */
   async load(): Promise<string | undefined> {
     if (this.#process?.running) return undefined;
     this.#process?.stop();
@@ -129,26 +129,19 @@ export class PythonBot {
     const { kind, body } = await this.#process.ask(undefined, LOAD_LIMIT_MS);
     if (kind === "ready") return undefined;
     this.stop();
-    if (kind === "late") return `the bot did not load within ${LOAD_LIMIT_MS / 1000} seconds`;
-    return kind === "failed" ? `the bot could not be loaded\n${parse(body)}` : body;
+    if (kind === "late") return LATE_LOAD;
+    return kind === "failed" ? loadFailure(body) : body;
   }
 
   /** The time limit runs from sending the position to receiving the answer. */
   async move(game: Game): Promise<BotAnswer> {
-    const problem = await this.load();
-    if (problem !== undefined) return { ok: false, reason: problem };
-
-    const position = JSON.stringify({
-      board: game.board,
-      rack: game.rack,
-      bag: countLetters(game.bag),
-      words_left: game.wordsLeft,
-    });
-    const { kind, body } = await this.#process!.ask(position, MOVE_LIMIT_MS);
-    if (kind === "move") return { ok: true, answer: parse(body) };
-    if (kind === "error") return { ok: false, reason: `make_move() failed\n${parse(body)}` };
+    const started = performance.now();
+    const { kind, body } = await this.#process!.ask(describePosition(game), MOVE_LIMIT_MS);
+    const tookMs = performance.now() - started;
+    if (kind === "move") return { ok: true, answer: parseBody(body), tookMs };
+    if (kind === "error") return { ok: false, reason: moveFailure(body), tookMs };
     this.stop();
-    return { ok: false, reason: kind === "late" ? `no move within ${MOVE_LIMIT_MS / 1000} seconds` : body };
+    return { ok: false, reason: kind === "late" ? LATE_MOVE : body, tookMs };
   }
 
   stop(): void {
