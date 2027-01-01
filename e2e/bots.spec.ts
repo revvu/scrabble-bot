@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { fixSeed, openFile, paste, rackTiles, writeBot } from "./site.ts";
@@ -129,6 +129,25 @@ test("code that the browser cannot save is not tested as its older version", asy
     await expect(page.getByText("This browser could not save the bot.")).toBeVisible();
     await expect(page).toHaveURL(/\/bot\?/);
   }
+});
+
+test("an older copy in another tab does not replace newer code", async ({ page, context }) => {
+  await writeBot(page, "Hangs Down", SAMPLE);
+  const other = await context.newPage();
+  await other.goto(page.url());
+  const code = (tab: Page) => tab.getByRole("textbox", { name: /Python code/ });
+  await expect(code(other)).toContainText("first word");
+
+  await paste(page, "# newer");
+  await expect(other.getByText("This bot was changed in another tab.")).toBeVisible();
+  await other.getByRole("button", { name: "Watch it play" }).click();
+  await paste(other, "# mine");
+  await expect(other.getByText("This bot was changed in another tab.")).toBeVisible();
+  await expect(other).toHaveURL(/\/bot\?/);
+  await expect(code(other)).toHaveText("# mine");
+
+  await page.reload();
+  await expect(code(page)).toHaveText("# newer");
 });
 
 test("a link to a bot never opens another one", async ({ page }) => {

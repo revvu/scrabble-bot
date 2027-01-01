@@ -2,12 +2,15 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { useRef, useState, type ChangeEvent, type ReactNode } from "react";
-import { deleteBot, isNewBotId, nameProblem, NAME_LENGTH, nextDraftName, saveBot, useSavedBots, type SavedBot } from "../browser/saved-bots.ts";
+import { useEffect, useRef, useState, type ChangeEvent, type ReactNode } from "react";
+import { deleteBot, isNewBotId, nameProblem, NAME_LENGTH, nextDraftName, readBot, saveBot, useSavedBots, type SavedBot } from "../browser/saved-bots.ts";
 import { Button } from "../components/button.tsx";
 import { BOT_FILE_LIMIT_BYTES, isTooLarge, TOO_LARGE } from "../runner/limits.ts";
 import { CodeEditor } from "./code-editor.tsx";
 import styles from "./editor.module.css";
+
+const CHANGED_ELSEWHERE =
+  "This bot was changed in another tab. Copy this code if you want to keep it, then reload the page.";
 
 export function BotEditor({ sampleCode, children }: { sampleCode: string; children: ReactNode }) {
   const saved = useSavedBots();
@@ -31,6 +34,14 @@ function Editor({ first, saved, returns }: { first: SavedBot; saved: readonly Sa
 
   const badName = nameProblem(name, first.id, saved);
   const kept = saved.find(({ id }) => id === first.id);
+  /** What this page last read or saved. Anything else in storage came from another tab. */
+  const known = useRef(kept);
+  const changedElsewhere = (stored: SavedBot | undefined) =>
+    stored !== undefined && (stored.code !== known.current?.code || stored.name !== known.current.name);
+
+  useEffect(() => {
+    if (changedElsewhere(kept)) setProblem(CHANGED_ELSEWHERE);
+  }, [kept]);
 
   /** A name that cannot be used is not kept. The code is, under the last good name. */
   function save(nextName = name): boolean {
@@ -38,7 +49,11 @@ function Editor({ first, saved, returns }: { first: SavedBot; saved: readonly Sa
       setProblem(TOO_LARGE);
       return false;
     }
-    const previous = saved.find(({ id }) => id === first.id);
+    const previous = readBot(first.id);
+    if (changedElsewhere(previous)) {
+      setProblem(CHANGED_ELSEWHERE);
+      return false;
+    }
     const bot: SavedBot = {
       id: first.id,
       name: nameProblem(nextName, first.id, saved) ? (previous ?? first).name : nextName.trim(),
@@ -47,6 +62,7 @@ function Editor({ first, saved, returns }: { first: SavedBot; saved: readonly Sa
       testAverage: previous?.code === code.current ? previous.testAverage : undefined,
     };
     const fits = saveBot(bot);
+    if (fits) known.current = bot;
     setProblem(fits ? undefined : "This browser could not save the bot. Its storage may be full.");
     return fits;
   }

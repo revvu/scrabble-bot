@@ -79,6 +79,11 @@ export function useSavedBots(): readonly SavedBot[] | undefined {
   return useSyncExternalStore<readonly SavedBot[] | undefined>(subscribe, readBots, () => undefined);
 }
 
+/** The bot as it is stored now, which another tab may just have changed. */
+export function readBot(id: string): SavedBot | undefined {
+  return readBots().find((bot) => bot.id === id);
+}
+
 export function saveBot(bot: SavedBot): boolean {
   const others = readBots().filter(({ id }) => id !== bot.id);
   return writeBots([bot, ...others]);
