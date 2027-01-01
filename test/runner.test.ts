@@ -68,7 +68,7 @@ test("a bot receives the position as it is documented", async () => {
     assert len(bag) == 27 and sum(bag.values()) == 90, bag
     assert words_left == 6, words_left
     assert check_word("quiz") and check_word("QI") and not check_word("CATX")
-    assert not check_word("") and not check_word("CAT\\nDOG")
+    assert not check_word("") and not check_word("a\u00df")
     print("move [] printed by the bot")
     board.clear(); rack.clear()
     raise RuntimeError("all held")

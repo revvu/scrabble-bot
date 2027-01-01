@@ -48,7 +48,8 @@ def check_word(word):
     """Return True if the word is in the dictionary. Capitals do not matter."""
     if not isinstance(word, str):
         raise TypeError("check_word() takes a string, not " + type(word).__name__)
-    return hash(word.upper()) in WORD_HASHES
+    # Capitals can change other letters into these: "ß" becomes "SS".
+    return word.isascii() and hash(word.upper()) in WORD_HASHES
 
 
 def describe(error):
