@@ -61,7 +61,8 @@ Columns are `"A"` to `"O"` and rows are 1 to 15, with row 1 at the top.
 - Each move has 0.5 seconds, and loading the file has 5 seconds.
 - **The first move that is late, illegal or raises an error ends the game.** The bot keeps the points it had by then.
 - Only Python's standard library is available. In the browser, threads, processes and the network are not.
-- The file is loaded once and plays all the games, so reset anything you remember when `words_left` is 7. It is loaded again after a late move.
+- A loaded file plays many games, so reset anything you remember when `words_left` is 7. The terminal loads it once, and the website's test loads up to 4 copies that share the games. It is loaded again after a late move.
+- Python can run slower in a browser than in the terminal, so a move that is a little late there could be in time here.
 - `print()` shows up in the terminal, or in the browser's console, and does not affect the game.
 
 ## Rules
@@ -69,7 +70,7 @@ Columns are `"A"` to `"O"` and rows are 1 to 15, with row 1 at the top.
 - The board, the 100 tiles, the letter values and the bonus squares are the standard ones.
 - The first word covers H8 and has at least 2 letters. Later moves touch a letter on the board.
 - The tiles of a move go in one line with no gaps. Every word they make, in both directions, must be in the dictionary, and every one scores.
-- A bonus square counts only for the move that covers it. A blank scores 0. Using all 7 tiles adds 50.
+- A bonus square counts only for the move that covers it, in every word that the move makes through it. A blank scores 0. Using all 7 tiles adds 50.
 - Each move uses one of the 7 words, and so does an exchange or a pass, which score 0.
 - After a move, new letters are drawn at random from the bag. Exchanged tiles go back after the draw.
 

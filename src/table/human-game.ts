@@ -19,7 +19,7 @@ export type HumanGameState = {
   swapping: ReadonlySet<number> | undefined;
   /** The blank that waits for its letter. */
   blank: { from: Place; square: string } | undefined;
-  /** True while a played word or a swap is being carried out. */
+  /** True while tiles are dealt, and while a played word or a swap is being carried out. */
   busy: boolean;
   message: string | undefined;
   dictionary: Dictionary | undefined;
@@ -51,13 +51,19 @@ export class HumanGame extends Store<HumanGameState> {
     this.table.clear();
     this.#random = seededRandom(randomSeed());
     const game = startGame(this.#random);
-    this.update({ ...START, game, dictionary: this.state.dictionary });
+    this.update({ ...START, game, busy: true, dictionary: this.state.dictionary });
     void this.#loadDictionary();
-    await this.table.draw(game.rack, countLetters(game.bag));
+    await this.#draw(game.rack, game);
   }
 
   stop(): void {
     this.table.clear();
+  }
+
+  /** False while tiles are dealt or a move is carried out, and after the last word. */
+  get canMoveTiles(): boolean {
+    const { game, busy } = this.state;
+    return game !== undefined && game.wordsLeft > 0 && !busy;
   }
 
   /** The move on the board, when it can be played. */
@@ -69,8 +75,8 @@ export class HumanGame extends Store<HumanGameState> {
   }
 
   chooseTile(slot: number): void {
-    const { busy, swapping, chosen } = this.state;
-    if (busy) return;
+    const { swapping, chosen } = this.state;
+    if (!this.canMoveTiles) return;
     if (swapping) {
       const next = new Set(swapping);
       if (!next.delete(slot)) next.add(slot);
@@ -82,7 +88,7 @@ export class HumanGame extends Store<HumanGameState> {
 
   chooseSquare(square: string): void {
     const { held, chosen, swapping } = this.state;
-    if (this.state.busy || swapping) return;
+    if (!this.canMoveTiles || swapping) return;
     if (square in held) this.#return(square);
     else if (chosen !== undefined) this.move({ slot: chosen }, { square });
   }
@@ -90,14 +96,14 @@ export class HumanGame extends Store<HumanGameState> {
   /** Moves a tile. `spot` is where it is now, when a person is dragging it. */
   move(from: Place, to: Place | undefined, spot: Spot | undefined = this.table.spotOf(from)): void {
     const letter = this.table.letterAt(from);
-    if (letter === undefined || this.state.busy) return;
+    if (letter === undefined || !this.canMoveTiles) return;
     this.update({ chosen: undefined, message: undefined });
     if (to && "square" in to && this.#isFree(to.square)) {
       if (letter === BLANK) return this.update({ blank: { from, square: to.square } });
       return this.#place(letter, from, to.square, spot);
     }
     if ("square" in from) {
-      const wanted = to && "slot" in to && this.table.letterAt(to) === undefined ? to.slot : undefined;
+      const wanted = to && "slot" in to && this.table.isEmptySlot(to.slot) ? to.slot : undefined;
       if (to && "slot" in to) return this.#return(from.square, wanted, spot);
       return this.#place(letter, from, from.square, spot);
     }
@@ -131,11 +137,11 @@ export class HumanGame extends Store<HumanGameState> {
 
     this.update({ game: result.game, held: {}, chosen: undefined, message: undefined, busy: true });
     await Promise.all(this.#moving);
-    await this.#drawFor(result.game);
+    await this.#draw(result.game.turns.at(-1)!.drawn, result.game);
   }
 
   startSwap(): void {
-    if (this.state.busy) return;
+    if (!this.canMoveTiles) return;
     void this.takeBack();
     this.update({ swapping: new Set(), chosen: undefined });
   }
@@ -157,11 +163,11 @@ export class HumanGame extends Store<HumanGameState> {
     this.update({ game: result.game, swapping: undefined });
     this.table.beginMove();
     await this.table.returnToBag(slots);
-    await this.#drawFor(result.game);
+    await this.#draw(result.game.turns.at(-1)!.drawn, result.game);
   }
 
-  async #drawFor(game: Game): Promise<void> {
-    await this.table.draw(game.turns.at(-1)!.drawn, countLetters(game.bag));
+  async #draw(letters: readonly string[], game: Game): Promise<void> {
+    await this.table.draw(letters, countLetters(game.bag));
     if (this.state.game === game) this.update({ busy: false });
   }
 

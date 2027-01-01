@@ -1,0 +1,18 @@
+.missing {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 20px 40px 40px;
+}
+
+.missing div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+@media (max-width: 940px) {
+  .missing {
+    padding: 12px 16px 32px;
+  }
+}

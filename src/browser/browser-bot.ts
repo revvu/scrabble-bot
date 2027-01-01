@@ -9,7 +9,7 @@ import {
   type Bot,
   type BotAnswer,
 } from "../runner/bot.ts";
-import { LOAD_LIMIT_MS, MOVE_LIMIT_MS } from "../runner/limits.ts";
+import { isTooLarge, LOAD_LIMIT_MS, MOVE_LIMIT_MS } from "../runner/limits.ts";
 import type { WorkerReply, WorkerRequest } from "./bot-worker.ts";
 
 const INTERRUPT = 2;
@@ -76,6 +76,7 @@ export class BrowserBot implements Bot {
 
   async load(): Promise<string | undefined> {
     if (this.#worker) return undefined;
+    if (isTooLarge(this.#source)) return "the bot file is larger than 100 KB";
     const worker = new PythonWorker();
     this.#worker = worker;
     const started = await worker.start();

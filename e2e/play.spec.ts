@@ -79,9 +79,41 @@ test("a swap uses one of the seven words, and a new game follows the last one", 
     expect(sum(Object.values(await bagCounts(page)))).toBe(93);
   }
   await expect(page.getByRole("button", { name: "Swap tiles" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "New game" })).toBeEnabled();
+  // The game is over, so a tile stays on the rack.
+  await rackTiles(page).first().click();
+  await square(page, "H8").click();
+  await rackTiles(page).last().dragTo(square(page, "H8"));
+  await expect(rackTiles(page)).toHaveCount(7);
+  await expect(square(page, "H8")).toHaveAccessibleName("H8, double word");
   await page.getByRole("button", { name: "New game" }).click();
   await expect(page.getByText("7 words left")).toBeVisible();
   await expect(rackTiles(page)).toHaveCount(7);
+});
+
+// Intent: a game is played with seven tiles, so a tile cannot land on another one.
+test("a tile dropped where another is about to land does not replace it", async ({ page }) => {
+  await page.addInitScript(() => {
+    const { animate } = Element.prototype;
+    Element.prototype.animate = function (keyframes, options) {
+      const slow = (window as { slow?: boolean }).slow && typeof options === "object";
+      return animate.call(this, keyframes, slow ? { ...options, duration: 3000 } : options);
+    };
+  });
+  await startGame(page);
+  await placeByClick(page, "D", "H8");
+  await placeByClick(page, "A", "I8");
+  await page.evaluate(() => Object.assign(window, { slow: true }));
+  // A returns to the first free slot, which is where D is then dropped.
+  const free = await page.locator("[data-slot]").evaluateAll((slots) =>
+    slots.find((slot) => slot.tagName !== "BUTTON")!.getAttribute("data-slot"),
+  );
+  await square(page, "I8").click();
+  await square(page, "H8").dragTo(page.locator(`[data-slot="${free}"]`));
+  await expect(rackTiles(page)).toHaveCount(7);
+  const letters = await rackTiles(page).evaluateAll((tiles) => tiles.map((tile) => tile.getAttribute("aria-label")));
+  expect(letters.filter((name) => name?.startsWith("A"))).toHaveLength(1);
+  expect(letters.filter((name) => name?.startsWith("D"))).toHaveLength(1);
 });
 
 // Intent: a tile takes 0.26 seconds to the board and 0.34 seconds from the bag,

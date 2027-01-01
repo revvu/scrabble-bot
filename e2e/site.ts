@@ -28,6 +28,17 @@ export async function openFile(page: Page, code: string): Promise<void> {
   await page.locator("input[type=file]").setInputFiles(file);
 }
 
+/** Replaces the code the way a paste does, without the clipboard of the computer that runs the test. */
+export async function paste(page: Page, code: string): Promise<void> {
+  const editor = page.getByRole("textbox", { name: /Python code/ });
+  await editor.press("ControlOrMeta+a");
+  await editor.evaluate((element, text) => {
+    const clipboardData = new DataTransfer();
+    clipboardData.setData("text/plain", text);
+    element.dispatchEvent(new ClipboardEvent("paste", { clipboardData, bubbles: true, cancelable: true }));
+  }, code);
+}
+
 export const rackTiles = (page: Page): Locator => page.getByRole("group", { name: "Rack" }).getByRole("button");
 
 export const square = (page: Page, name: string): Locator => page.locator(`[data-square="${name}"]`);

@@ -7,7 +7,7 @@ import { bonusAt, COLUMNS, SIZE, squareAt, type Board } from "./engine/board.ts"
 import type { Turn } from "./engine/game.ts";
 import { FULL_RACK_BONUS, RACK_SIZE } from "./engine/move.ts";
 import { seededRandom } from "./engine/random.ts";
-import { BOT_FILE_LIMIT_BYTES } from "./runner/limits.ts";
+import { BOT_FILE_LIMIT_BYTES, TOO_LARGE } from "./runner/limits.ts";
 import { loadDictionary } from "./runner/word-lists.ts";
 import { playBotGame } from "./runner/play-bot-game.ts";
 import { PythonBot } from "./runner/python-bot.ts";
@@ -49,7 +49,7 @@ function readArguments() {
   const stats = statSync(file, { throwIfNoEntry: false });
   if (!stats?.isFile()) throw new UsageError(`There is no file at ${file}.`);
   if (stats.size > BOT_FILE_LIMIT_BYTES) {
-    throw new UsageError(`A bot file can hold up to ${BOT_FILE_LIMIT_BYTES / 1000} KB.`);
+    throw new UsageError(TOO_LARGE);
   }
   if (!/^[1-9]\d{0,8}$/.test(values.games)) {
     throw new UsageError("--games takes a whole number from 1.");

@@ -3,19 +3,18 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useRef, useState, type ChangeEvent, type ReactNode } from "react";
-import { deleteBot, nameProblem, NAME_LENGTH, nextDraftName, saveBot, useSavedBots, type SavedBot } from "../browser/saved-bots.ts";
+import { deleteBot, isNewBotId, nameProblem, NAME_LENGTH, nextDraftName, saveBot, useSavedBots, type SavedBot } from "../browser/saved-bots.ts";
 import { Button } from "../components/button.tsx";
+import { BOT_FILE_LIMIT_BYTES, isTooLarge, TOO_LARGE } from "../runner/limits.ts";
 import { CodeEditor } from "./code-editor.tsx";
 import styles from "./editor.module.css";
-
-/** Larger files are refused, so that a bot still fits in what the browser keeps. */
-const LARGEST_FILE_BYTES = 100_000;
 
 export function BotEditor({ sampleCode, children }: { sampleCode: string; children: ReactNode }) {
   const saved = useSavedBots();
   const [newId] = useState(() => crypto.randomUUID());
-  const wanted = useSearchParams().get("id");
+  const asked = useSearchParams().get("id");
   if (!saved) return null;
+  const wanted = asked !== null && !isNewBotId(asked) ? newId : asked;
   const bot = wanted ? saved.find(({ id }) => id === wanted) : saved[0];
   const draft = { id: wanted ?? newId, name: nextDraftName(saved), code: sampleCode, changedAt: 0 };
   const shown = bot ?? draft;
@@ -35,6 +34,10 @@ function Editor({ first, saved, returns }: { first: SavedBot; saved: readonly Sa
 
   /** A name that cannot be used is not kept. The code is, under the last good name. */
   function save(nextName = name): boolean {
+    if (isTooLarge(code.current)) {
+      setProblem(TOO_LARGE);
+      return false;
+    }
     const previous = saved.find(({ id }) => id === first.id);
     const bot: SavedBot = {
       id: first.id,
@@ -53,14 +56,15 @@ function Editor({ first, saved, returns }: { first: SavedBot; saved: readonly Sa
     // Otherwise choosing the same file again would not count as a change.
     event.target.value = "";
     if (!file) return;
-    if (file.size > LARGEST_FILE_BYTES) return setProblem("That file is larger than 100 KB.");
+    if (file.size > BOT_FILE_LIMIT_BYTES) return setProblem(TOO_LARGE);
     code.current = await file.text();
     setOpened(({ count }) => ({ code: code.current, count: count + 1 }));
     save();
   }
 
   function goTo(path: string) {
-    if (!badName && (kept || save())) router.push(path);
+    const unchanged = kept?.code === code.current && kept.name === name.trim();
+    if (!badName && (unchanged || save())) router.push(path);
   }
 
   function remove() {

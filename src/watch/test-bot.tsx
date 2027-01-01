@@ -11,6 +11,7 @@ import type { BotGame } from "../runner/play-bot-game.ts";
 import { asSentence } from "../table/sentence.ts";
 import { useStore } from "../table/store.ts";
 import { chooseBot, sampleBot, type WatchableBot } from "./bot-choices.ts";
+import { MissingBot } from "./missing-bot.tsx";
 import styles from "./test-bot.module.css";
 import { finishedGames, TEST_GAMES, TestRun, type TestGame } from "./test-run.ts";
 
@@ -19,6 +20,7 @@ export function TestBot({ sampleCode }: { sampleCode: string }) {
   const id = useSearchParams().get("bot");
   if (!saved) return null;
   const bot = chooseBot(id, saved, sampleBot(sampleCode));
+  if (!bot) return <MissingBot />;
   return <Test key={bot.id} bot={bot} />;
 }
 

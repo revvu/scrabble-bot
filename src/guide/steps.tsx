@@ -91,7 +91,7 @@ export const STEPS: readonly Step[] = [
     example: SQUAD,
     text: (
       <>
-        <p>A colored square counts once, for the word that first covers it.</p>
+        <p>A colored square counts only in the move that covers it, for every word that the move makes through it.</p>
         <ul className={styles.squares}>
           {SQUARES.map(([bonus, effect]) => (
             <li key={bonus}>
@@ -228,6 +228,10 @@ export const STEPS: readonly Step[] = [
         <p>
           A move that is late or not allowed ends that game, and so does an error in the code. The points so far
           stand.
+        </p>
+        <p>
+          Python can run slower in a browser than where bots are judged. A move that is a little late here could be
+          in time there.
         </p>
         <p>Several games can share one Python, so what a bot remembers can carry over to its next game.</p>
       </>

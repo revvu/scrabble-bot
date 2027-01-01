@@ -12,6 +12,7 @@ import { useStore } from "../table/store.ts";
 import { TableView } from "../table/table-view.tsx";
 import { chooseBot, sampleBot, YOURSELF, type WatchableBot } from "./bot-choices.ts";
 import { BotSelect, type ChoiceGroup } from "./bot-select.tsx";
+import { MissingBot } from "./missing-bot.tsx";
 import styles from "./watch.module.css";
 
 const NEW_BOT = "new-bot";
@@ -22,7 +23,9 @@ export function Watch({ sampleCode }: { sampleCode: string }) {
   const id = useSearchParams().get("bot");
   if (!saved) return null;
 
-  const bot = id === YOURSELF ? undefined : chooseBot(id, saved, sampleBot(sampleCode));
+  const yourself = id === YOURSELF;
+  const bot = yourself ? undefined : chooseBot(id, saved, sampleBot(sampleCode));
+  if (!yourself && !bot) return <MissingBot />;
   const select = (
     <BotSelect
       groups={choiceGroups(saved, sampleBot(sampleCode))}

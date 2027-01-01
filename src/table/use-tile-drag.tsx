@@ -26,7 +26,7 @@ export function useTileDrag(game: HumanGame): {
     const { table, state } = game;
     const letter = table.letterAt(from);
     const start = table.spotOf(from);
-    if (event.button !== 0 || !letter || !start || state.busy || state.swapping) return;
+    if (event.button !== 0 || !letter || !start || !game.canMoveTiles || state.swapping) return;
 
     const source = event.currentTarget as HTMLElement;
     const { clientX, clientY, pointerId } = event;

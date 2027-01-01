@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
-import { fixSeed, openFile, rackTiles, writeBot } from "./site.ts";
+import { fixSeed, openFile, paste, rackTiles, writeBot } from "./site.ts";
 
 const SAMPLE = readFileSync("bots/first_word.py", "utf8");
 
@@ -82,6 +82,24 @@ test("a stopped test keeps the games that finished", async ({ page }) => {
   await expect(page.getByText(`${scores.length} of 50 games played`)).toBeVisible();
 });
 
+test("a test stopped before it starts never runs the bot", async ({ page }) => {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route("**/runtime/enable.txt", async (route) => {
+    await held;
+    await route.continue();
+  });
+  let workers = 0;
+  page.on("worker", () => workers++);
+  await page.goto("/watch/test");
+  await page.getByRole("button", { name: "Stop" }).click();
+  const downloaded = page.waitForResponse("**/runtime/enable.txt");
+  release();
+  await (await downloaded).finished();
+  await page.waitForTimeout(1000);
+  expect(workers).toBe(0);
+});
+
 // Intent: every bot has a unique name. A pasted bot is still there on
 // the next visit, because there is no account to keep it in.
 test("a bot stays in the browser, and its name cannot be used twice", async ({ page }) => {
@@ -95,6 +113,85 @@ test("a bot stays in the browser, and its name cannot be used twice", async ({ p
   await page.getByLabel("Bot name").fill("hangs down");
   await expect(page.getByText("You already use this name.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Test 50 games" })).toBeDisabled();
+});
+
+// Intent: a person tests the code they see, never an older version or another bot.
+test("code that the browser cannot save is not tested as its older version", async ({ page }) => {
+  await writeBot(page, "Hangs Down", SAMPLE);
+  await page.evaluate(() => {
+    Storage.prototype.setItem = () => {
+      throw new DOMException("full", "QuotaExceededError");
+    };
+  });
+  await paste(page, `${SAMPLE}\n# changed`);
+  for (const name of ["Watch it play", "Test 50 games"]) {
+    await page.getByRole("button", { name }).click();
+    await expect(page.getByText("This browser could not save the bot.")).toBeVisible();
+    await expect(page).toHaveURL(/\/bot\?/);
+  }
+});
+
+test("a link to a bot never opens another one", async ({ page }) => {
+  await writeBot(page, "Hangs Down", SAMPLE);
+  for (const path of ["/watch", "/watch/test"]) {
+    await page.goto(`${path}?bot=missing`);
+    await expect(page.getByRole("heading", { name: "This bot is not in this browser" })).toBeVisible();
+  }
+
+  // This is the sample bot's id.
+  await page.goto("/bot?id=first-word");
+  await page.getByLabel("Bot name").fill("My own");
+  await page.getByRole("button", { name: "Test 50 games" }).click();
+  await expect(page.getByRole("heading", { name: "Testing My own" })).toBeVisible();
+});
+
+// Intent, from the rules for bots: a file holds up to 100 KB, which is 100,000 bytes, and a bot
+// gets check_word() but not the list of words.
+test("a bot of 100 KB runs, and a larger one is refused", async ({ page }) => {
+  const START = "def make_move(board, rack, bag, words_left):\n    return []\n#";
+  const fits = START.padEnd(100_000, "x");
+  // As many letters as the one that fits, and one byte more.
+  const tooLarge = `${fits.slice(0, -1)}é`;
+  const refusal = page.getByText("A bot file can hold up to 100 KB.");
+  await writeBot(page, "Large", SAMPLE);
+
+  await openFile(page, tooLarge);
+  await expect(refusal).toBeVisible();
+  await paste(page, tooLarge);
+  await expect(refusal).toBeVisible();
+  await page.getByRole("button", { name: "Watch it play" }).click();
+  await expect(page).toHaveURL(/\/bot\?/);
+
+  await openFile(page, fits);
+  await expect(refusal).toBeHidden();
+  await paste(page, fits);
+  await expect(page.getByText("Saved", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Watch it play" }).click();
+  await expect(page.getByText("6 words left")).toBeVisible();
+});
+
+test("a bot can check a word but cannot read the list", async ({ page }) => {
+  const code = `
+import gc
+
+def texts():
+    for thing in gc.get_objects():
+        if isinstance(thing, (list, tuple)):
+            yield from thing
+        elif isinstance(thing, dict):
+            yield from thing.values()
+
+for text in texts():
+    if isinstance(text, str) and "aardvark" in text.lower() and len(text) > 10000:
+        raise ValueError("found the list")
+
+def make_move(board, rack, bag, words_left):
+    assert check_word("aardvark") and not check_word("aardvarkk")
+    return []
+`;
+  await writeBot(page, "Curious", code);
+  await page.getByRole("button", { name: "Watch it play" }).click();
+  await expect(page.getByText("6 words left")).toBeVisible();
 });
 
 // Intent: a bot has half a second for a move, and a late, failed or illegal move ends that game

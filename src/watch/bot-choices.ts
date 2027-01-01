@@ -9,9 +9,13 @@ export function sampleBot(code: string): WatchableBot {
   return { id: "first-word", name: "First Word", code, own: false };
 }
 
-/** The bot in the address. Without one, the bot that was changed last, or the sample bot. */
-export function chooseBot(id: string | null, saved: readonly SavedBot[], sample: WatchableBot): WatchableBot {
+/**
+ * The bot in the address, or undefined when this browser does not have it. An address without one
+ * gives the bot that was changed last, or the sample bot.
+ */
+export function chooseBot(id: string | null, saved: readonly SavedBot[], sample: WatchableBot): WatchableBot | undefined {
   if (id === sample.id) return sample;
-  const bot = saved.find((each) => each.id === id) ?? saved[0];
-  return bot ? { ...bot, own: true } : sample;
+  const bot = id === null ? saved[0] : saved.find((each) => each.id === id);
+  if (bot) return { ...bot, own: true };
+  return id === null ? sample : undefined;
 }

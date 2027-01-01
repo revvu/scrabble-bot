@@ -18,6 +18,7 @@ export type GamesRun = {
 
 /** Plays the games several at a time. Returns what went wrong when the bot cannot be loaded. */
 export async function runGames(run: GamesRun): Promise<string | undefined> {
+  if (run.signal.aborted) return undefined;
   const bots: Bot[] = [];
   const stopAll = () => bots.forEach((bot) => bot.stop());
   const makeBot = () => {

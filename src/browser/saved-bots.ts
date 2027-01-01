@@ -14,6 +14,11 @@ export type SavedBot = {
 const KEY = "scrabble-bot.bots";
 export const NAME_LENGTH = { min: 3, max: 24 };
 
+/** A new bot gets its id from crypto.randomUUID(). Others, such as the sample bot's, are not for saving. */
+export function isNewBotId(id: string): boolean {
+  return /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id);
+}
+
 const NONE: readonly SavedBot[] = [];
 const listeners = new Set<() => void>();
 let lastText: string | null = null;

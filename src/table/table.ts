@@ -81,7 +81,12 @@ export class Table extends Store<TableState> {
   }
 
   emptySlot(): number {
-    return this.state.rack.findIndex((letter, slot) => letter === undefined && !this.#awaited.has(slot));
+    return this.state.rack.findIndex((_, slot) => this.isEmptySlot(slot));
+  }
+
+  /** False too for a slot that a tile is on its way to. */
+  isEmptySlot(slot: number): boolean {
+    return this.state.rack[slot] === undefined && !this.#awaited.has(slot);
   }
 
   /** The slots that hold these letters, one slot for each. */
@@ -148,6 +153,7 @@ export class Table extends Store<TableState> {
   }
 
   swapSlots(one: number, other: number): void {
+    if (this.#awaited.has(one) || this.#awaited.has(other)) return;
     const rack = [...this.state.rack];
     [rack[one], rack[other]] = [rack[other], rack[one]];
     this.update({ rack });

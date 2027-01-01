@@ -16,6 +16,8 @@ import sys
 import bot_contract
 sys.path.remove("/runner")
 check_word = bot_contract.make_check_word(WORD_LISTS)
+# A bot gets check_word() and not the words.
+del WORD_LISTS
 bot = None
 
 def load(source):
@@ -77,7 +79,9 @@ async function start(interrupt: Uint8Array | undefined): Promise<void> {
   python.FS.mkdir("/runner");
   python.FS.writeFile("/runner/bot_contract.py", contract);
   const names = python.globals;
-  names.set("WORD_LISTS", python.toPy(wordLists));
+  const words = python.toPy(wordLists);
+  names.set("WORD_LISTS", words);
+  words.destroy();
   python.runPython(`import sys; sys.path.insert(0, "/runner")`);
   python.runPython(START);
   for (const name of BROWSER_ACCESS) {
