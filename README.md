@@ -6,7 +6,7 @@ It is a website: play a game yourself, write a bot in the browser, test it on 50
 
 ## Run the website
 
-You need Node 22.18 or newer.
+You need Node 22.19 or newer.
 
 ```sh
 npm install
@@ -19,7 +19,7 @@ There are no accounts. Bots are kept in the browser that wrote them, and a cooki
 
 ### With the leaderboard
 
-The leaderboard needs Postgres. Everything else works without it. To run one on your computer, install Postgres so that `initdb` and `postgres` are on your path, and then:
+The leaderboard needs Postgres. Everything else works without it. To run it on your computer, install Python 3.9 or newer as `python3`, and Postgres so that `initdb` and `postgres` are on your path. Then:
 
 ```sh
 cp .env.example .env.local
@@ -28,7 +28,7 @@ npm run database
 
 Leave that running and start the website in another terminal. The tables are made on first use, and the files are in `.local/database`.
 
-`JUDGE=local` in `.env.local` judges bots on your own computer, with your own permissions. Use it only for bots you trust. The site refuses it on Vercel. `npm run judge -- bots/first_word.py` judges a file the same way without the website.
+`JUDGE=local` in `.env.local` judges bots on your own computer, with your own permissions. Use it only for bots you trust. The site refuses it on Vercel, with a database on another computer, and for a page opened from another computer. `npm run dev` and `npm start` can only be reached from your own. `npm run judge -- bots/first_word.py` judges a file the same way without the website.
 
 ## Run a bot in the terminal
 
@@ -110,7 +110,7 @@ npx vercel env pull .env.vercel
 npm run judge:vercel -- bots/hostile/*.py
 ```
 
-Every line should start with `ok`. The access that the second command saves lasts 12 hours. These bots are only for the sealed server, so never run them with `JUDGE=local`.
+Every line should start with `ok`. The access that the second command saves lasts 12 hours. These bots are only for the sealed server, so never submit them to a site with `JUDGE=local`.
 
 ## Rules
 

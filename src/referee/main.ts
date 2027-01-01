@@ -2,7 +2,7 @@ import { spawnSync } from "node:child_process";
 import { readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { playBotGame } from "../runner/play-bot-game.ts";
-import { ordinaryProgram, PythonBot, type Launcher } from "../runner/python-bot.ts";
+import { ordinaryProgram, PythonBot, stopBotsOnSignals, type Launcher } from "../runner/python-bot.ts";
 import { loadDictionary } from "../runner/word-lists.ts";
 import { moveOf, type Job, type RefereeMessage } from "./protocol.ts";
 import { seal } from "./sealed.ts";
@@ -23,6 +23,8 @@ function checkPython({ command, environment }: Launcher): void {
   if (status !== 0) throw new Error(`Python could not start: ${error?.message ?? stderr.trim()}`);
 }
 
+stopBotsOnSignals();
+
 const [folder, mode] = process.argv.slice(2);
 if (folder === undefined) throw new Error("Name the folder that holds job.json and bot.py.");
 const jobFile = join(folder, "job.json");
@@ -40,7 +42,6 @@ const dictionary = loadDictionary();
 const bot = new PythonBot(file, PYTHON, launcher);
 const problem = await bot.load();
 if (problem === undefined) {
-  send({ kind: "ready" });
   for (const number of job.games) {
     const result = await playBotGame(bot, dictionary, secretRandom(job.key, number));
     const { endedEarly: reason, cause } = result;

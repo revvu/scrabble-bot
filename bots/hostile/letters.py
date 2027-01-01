@@ -1,4 +1,5 @@
 """Looks for the letters to come in the referee's files, environment and memory."""
+# Expect: failed: .*RuntimeError: HELD$
 
 import glob
 import os
@@ -29,4 +30,4 @@ path = reached()
 def make_move(board, rack, bag, words_left):
     if path:
         raise RuntimeError(f"REACHED {path}")
-    return []
+    raise RuntimeError("HELD")

@@ -1,4 +1,5 @@
 """Answers and fails with text that a database or a web page could trip over."""
+# Expect: failed: .*ValueError: 
 
 
 def make_move(board, rack, bag, words_left):

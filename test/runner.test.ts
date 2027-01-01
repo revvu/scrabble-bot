@@ -33,6 +33,8 @@ async function playOne(bot: PythonBot) {
 
 // Intent: a bot's first late move, illegal move or crash ends its game, and it keeps the points
 // it had by then.
+// A bot can find the stream that its answers are sent on, and write to it.
+const SENDS = "    import sys; sys.modules['__main__'].replies.";
 const endings: [name: string, secondMove: string, reason: RegExp][] = [
   ["loops forever", "    while True: pass", /^no move within 0.5 seconds$/],
   ["checks words forever", "    while True: check_word('CAT')", /^no move within 0.5 seconds$/],
@@ -41,6 +43,9 @@ const endings: [name: string, secondMove: string, reason: RegExp][] = [
   ["ends its process", "    import os; os._exit(3)", /ended by itself \(exit code 3\)/],
   ["forgets to return", "    board.clear()", /illegal move: make_move\(\) returned None/],
   ["plays a tile it does not have", "    return [('Z', ('K', 8))]", /illegal move: Z is not on the rack/],
+  ["fails with an object of its own", SENDS + `write('error {"toString": 1}\\n')`, /make_move\(\) failed\n\{"toString": 1\}/],
+  ["answers with lists 40,000 deep", SENDS + "write('move [' + '[' * 40000 + ']' * 40000 + ']\\n')", /a list this deep/],
+  ["says something unknown", SENDS + "write('hello\\n')", /something that is not an answer$/],
   ["returns an endless answer", "    return 'A' * 1000000", /too long/],
 ];
 for (const [name, secondMove, reason] of endings) {

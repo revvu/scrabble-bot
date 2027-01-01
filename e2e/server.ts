@@ -10,7 +10,7 @@ const port = process.argv[2]!;
 const folder = mkdtempSync(join(tmpdir(), "database-"));
 const { url, process: postgres } = await startPostgres(folder, await freePort());
 // Through Node itself: npx would stay between a signal and the server.
-const site = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-p", port], {
+const site = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-H", "127.0.0.1", "-p", port], {
   stdio: "inherit",
   env: { ...process.env, DATABASE_URL: url, JUDGE: "local" },
 });

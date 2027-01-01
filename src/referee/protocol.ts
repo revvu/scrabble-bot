@@ -16,7 +16,6 @@ export type GameReport = { number: number; moves: Move[]; ending?: Ending; slowe
 
 /** What the referee writes, one line of JSON each. */
 export type RefereeMessage =
-  | { kind: "ready" }
   /** The bot could not be loaded, so there is nothing to judge. */
   | { kind: "refused"; reason: string }
   | ({ kind: "game" } & GameReport)

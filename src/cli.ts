@@ -1,6 +1,5 @@
 import { randomBytes } from "node:crypto";
 import { statSync } from "node:fs";
-import { constants } from "node:os";
 import { resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { bonusAt, COLUMNS, SIZE, squareAt, type Board } from "./engine/board.ts";
@@ -10,7 +9,7 @@ import { seededRandom } from "./engine/random.ts";
 import { BOT_FILE_LIMIT_BYTES, TOO_LARGE } from "./runner/limits.ts";
 import { loadDictionary } from "./runner/word-lists.ts";
 import { playBotGame } from "./runner/play-bot-game.ts";
-import { PythonBot } from "./runner/python-bot.ts";
+import { PythonBot, stopBotsOnSignals } from "./runner/python-bot.ts";
 
 const USAGE = `Play a Python bot and see its scores.
 
@@ -121,11 +120,7 @@ async function main(): Promise<void> {
   console.log(`Slowest move ${(slowest / 1000).toFixed(3)} seconds`);
 }
 
-// The bot runs in its own process group, which Ctrl+C and a closed terminal do not reach. Only the
-// runner's exit handler stops it, and a signal that ends this process by default skips that handler.
-for (const signal of ["SIGHUP", "SIGINT", "SIGQUIT", "SIGTERM"] as const) {
-  process.once(signal, () => process.exit(128 + constants.signals[signal]));
-}
+stopBotsOnSignals();
 
 try {
   await main();

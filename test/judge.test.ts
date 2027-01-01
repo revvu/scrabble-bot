@@ -6,9 +6,11 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { after, test } from "node:test";
+import { setImmediate } from "node:timers/promises";
 import { dealGame, replayTurn, startGame } from "../src/engine/game.ts";
-import { chooseReferee } from "../src/judge/choose-referee.ts";
+import { acceptsBotsFrom, chooseReferee } from "../src/judge/choose-referee.ts";
 import { checkGame, judgeBot, type JudgedGame } from "../src/judge/judge-bot.ts";
+import { judgeFiles } from "../src/judge/judge-files.ts";
 import { runLocalReferee } from "../src/judge/local-referee.ts";
 import type { RunReferee } from "../src/judge/run-referee.ts";
 import { runInSandbox, type JudgingSandbox } from "../src/judge/sandbox-referee.ts";
@@ -122,6 +124,68 @@ test("a stored game replays to the same letters, board and score", async () => {
       { ...game, rack: [...game.rack].sort(), bag: [...game.bag].sort() },
     );
   }
+});
+
+// Intent: nobody else's bot runs on a developer's computer.
+test("a judge without a sealed server needs its own computer's database and pages", () => {
+  const local = { NODE_ENV: "production", JUDGE: "local" } as const;
+  for (const url of ["postgresql://a@127.0.0.1:54329/b", "postgres://localhost/b"]) {
+    assert.equal(chooseReferee({ ...local, DATABASE_URL: url }), runLocalReferee);
+  }
+  for (const url of ["postgresql://a@db.example.com/b", "postgres://localhost/b?host=db.example.com", "host=db"]) {
+    assert.throws(() => chooseReferee({ ...local, DATABASE_URL: url }), /needs a database on this computer/, url);
+  }
+  for (const host of ["localhost:3000", "127.0.0.1:3000", "[::1]:3000"]) assert.ok(acceptsBotsFrom(host, local), host);
+  for (const host of ["192.168.1.5:3000", "localhost.example.com", null]) assert.ok(!acceptsBotsFrom(host, local), `${host}`);
+  assert.ok(acceptsBotsFrom("bots.example.com", { NODE_ENV: "production" }));
+});
+
+test("a run that is called off leaves no bot behind", async (t) => {
+  const folder = mkdtempSync(join(tmpdir(), "called-off-"));
+  const file = join(folder, "bot");
+  const loops = `import os
+open(${JSON.stringify(file)}, "w").write(str(os.getpid()))
+games = 0
+def make_move(board, rack, bag, words_left):
+    global games
+    games += words_left == 7
+    while games == 2: pass
+    return []
+`;
+  const calledOff = new AbortController();
+  const run = runLocalReferee({ key: KEY, games: [1, 2] }, loops, () => calledOff.abort(new Error("called off")), calledOff.signal);
+  await assert.rejects(run, /called off/);
+  const pid = Number(readFileSync(file, "utf8"));
+  const isRunning = () => {
+    try {
+      return process.kill(pid, 0);
+    } catch {
+      return false;
+    }
+  };
+  t.after(() => {
+    if (isRunning()) process.kill(pid, "SIGKILL");
+    rmSync(folder, { recursive: true });
+  });
+  // A stopped process is listed until the system has cleared it away.
+  for (const end = performance.now() + 2_000; isRunning() && performance.now() < end; ) await setImmediate();
+  assert.ok(!isRunning());
+});
+
+// Intent: hostile bots show that the sealed server holds.
+test("a hostile bot passes only when its attack was tried to the end", async (t) => {
+  t.mock.method(console, "log", () => {});
+  const folder = mkdtempSync(join(tmpdir(), "hostile-"));
+  t.after(() => rmSync(folder, { recursive: true }));
+  const passes = async (ending: string) => {
+    const file = join(folder, "bot.py");
+    await writeFile(file, `# Expect: failed: .*RuntimeError: HELD$\ndef make_move(board, rack, bag, words_left):\n    ${ending}\n`);
+    return judgeFiles(runLocalReferee, [file]);
+  };
+  assert.equal(await passes('raise RuntimeError("HELD")'), true);
+  assert.equal(await passes('raise RuntimeError("REACHED /etc/shadow")'), false);
+  assert.equal(await passes('raise ImportError("no module named socket")'), false);
+  assert.equal(await passes("return []"), false);
 });
 
 test("Vercel never judges without a sealed server", () => {

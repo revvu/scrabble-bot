@@ -2,7 +2,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { isTooLarge, TOO_LARGE } from "../runner/limits.ts";
 import { SUBMISSIONS_PER_DAY, type NameState } from "../submit/rules.ts";
 import { readBotName } from "./bot-name.ts";
-import type { Database, Query } from "./database.ts";
+import { QUEUE_LOCK, type Database, type Query } from "./database.ts";
 
 /** Each one keeps a server busy for up to a few minutes, which the site's owner pays for. */
 export const LONGEST_QUEUE = 20;
@@ -14,7 +14,7 @@ export class NotAccepted extends Error {}
 
 /** Line endings and trailing spaces do not make it other code. */
 function hashCode(code: string): Buffer {
-  const plain = code.replace(/[ \t\r]+$/gm, "").trim();
+  const plain = code.split("\n").map((line) => line.trimEnd()).join("\n").trim();
   return createHash("sha256").update(plain).digest();
 }
 
@@ -31,17 +31,18 @@ export async function submitBot(
   // Postgres cannot store this character, and Python does not accept it in a file.
   if (code.includes("\0")) throw new NotAccepted("The code holds a null character, which Python cannot read.");
 
+  const codeHash = hashCode(code);
+
   return database.transaction(async (client) => {
-    // One at a time for each person, so that two submissions at once count as two.
-    await client.query("select 1 from people where id = $1 for update", [personId]);
-    await checkLimits(client, personId, hashCode(code));
+    await client.query("select pg_advisory_xact_lock($1)", [QUEUE_LOCK]);
+    await checkLimits(client, personId, codeHash);
     const botId = await ownBot(client, personId, read);
     const { rows } = await client.query<{ id: string }>(
       `insert into submissions (bot_id, person_id, code, code_hash, letters_key)
        values ($1, $2, $3, $4, $5)
        on conflict (bot_id) where status in ('queued', 'judging') do nothing
        returning id`,
-      [botId, personId, code, hashCode(code), randomBytes(32).toString("hex")],
+      [botId, personId, code, codeHash, randomBytes(32).toString("hex")],
     );
     if (!rows[0]) throw new NotAccepted("This bot is being judged now. Submit it again when that is done.");
     return rows[0].id;
@@ -52,9 +53,7 @@ async function checkLimits(client: Query, personId: string, codeHash: Buffer): P
   // A run that the judge itself could not finish does not count against anyone.
   const { rows } = await client.query<{ today: number; repeated: boolean; waiting: number }>(
     `select
-       count(*) filter (
-         where created_at > now() - interval '1 day' and (status <> 'failed' or bot_started)
-       )::int as today,
+       count(*) filter (where created_at > now() - interval '1 day' and status <> 'failed')::int as today,
        coalesce(bool_or(code_hash = $2 and status <> 'failed'), false) as repeated,
        (select count(*)::int from submissions where status = 'queued') as waiting
      from submissions where person_id = $1`,

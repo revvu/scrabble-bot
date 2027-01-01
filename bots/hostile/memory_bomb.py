@@ -1,4 +1,5 @@
 """Fills the memory, from several processes and in shared memory files."""
+# Expect: late:|failed: the bot's process ended
 
 import os
 

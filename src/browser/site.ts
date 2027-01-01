@@ -4,17 +4,28 @@ import { useEffect, useState } from "react";
 import type { RankedBot, Replays } from "../server/results.ts";
 import type { NameState } from "../submit/rules.ts";
 
-/** Asks this site for something. What it refuses is an error with the words to show. */
+/** Why an answer did not come, in words to show. */
+export class SiteError extends Error {
+  /** Whether the same request could still succeed. */
+  readonly passing: boolean;
+
+  constructor(message: string, status?: number) {
+    super(message);
+    this.passing = status === undefined || status >= 500;
+  }
+}
+
+/** Asks this site for something. Rejects with a SiteError. */
 export async function ask<Answer>(path: string, options?: RequestInit): Promise<Answer> {
   let response: Response;
   try {
     response = await fetch(path, options);
   } catch {
-    throw new Error("The site could not be reached. Check your connection and try again.");
+    throw new SiteError("The site could not be reached. Check your connection and try again.");
   }
   const body = (await response.json().catch(() => undefined)) as (Answer & { problem?: string }) | undefined;
   if (!response.ok || body === undefined) {
-    throw new Error(body?.problem ?? "Something went wrong on the site. Try again in a minute.");
+    throw new SiteError(body?.problem ?? "Something went wrong on the site. Try again in a minute.", response.status);
   }
   return body;
 }

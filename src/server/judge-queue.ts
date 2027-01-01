@@ -2,7 +2,7 @@ import { chooseReferee } from "../judge/choose-referee.ts";
 import { judgeBot, type JudgedGame } from "../judge/judge-bot.ts";
 import { JUDGED_GAMES, JUDGING_LIMIT_MS } from "../judge/limits.ts";
 import type { RunReferee } from "../judge/run-referee.ts";
-import type { Database } from "./database.ts";
+import { QUEUE_LOCK, type Database } from "./database.ts";
 
 const MOST_ATTEMPTS = 3;
 const MOST_AT_ONCE = 4;
@@ -11,8 +11,6 @@ const LEASE_SECONDS = 45;
 const SIGN_OF_LIFE_MS = 15_000;
 /** The time a request has on the server, as the routes set with maxDuration. */
 const REQUEST_LIMIT_MS = 300_000;
-/** Any number, the same in every copy of this site. */
-const QUEUE_LOCK = 7_140_002;
 
 type Claimed = { id: string; code: string; letters_key: string; attempts: number };
 
@@ -76,7 +74,6 @@ async function judge(database: Database, run: RunReferee, { id, code, letters_ke
       key: letters_key,
       // Games of an earlier attempt stand. Playing them again would give a bot a second chance.
       games: numbers.filter((number) => !finished.some((game) => game.number === number)),
-      onReady: () => update("bot_started = true"),
       onGame: (game) => saveGame(database, id, attempts, game),
       signal: lost.signal,
     });

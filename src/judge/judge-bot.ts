@@ -20,8 +20,6 @@ export type Judging = {
   code: string;
   key: string;
   games: number[];
-  /** The bot is loaded, and its games begin. */
-  onReady?: () => Promise<void>;
   /** Waited for before the next one, so games are saved in order. */
   onGame: (game: JudgedGame) => Promise<void>;
   signal?: AbortSignal;
@@ -58,7 +56,7 @@ export function checkGame(key: string, report: GameReport, dictionary: Dictionar
  * itself failed, and the games handed over before that still count.
  */
 export async function judgeBot(judging: Judging): Promise<string | undefined> {
-  const { run, code, key, games, onReady, onGame, signal } = judging;
+  const { run, code, key, games, onGame, signal } = judging;
   const dictionary = loadDictionary();
   const left = new Set(games);
   const limit = AbortSignal.timeout(JUDGING_LIMIT_MS);
@@ -69,7 +67,6 @@ export async function judgeBot(judging: Judging): Promise<string | undefined> {
 
   const handle = async (line: string) => {
     const message = JSON.parse(line) as RefereeMessage;
-    if (message.kind === "ready") await onReady?.();
     if (message.kind === "refused") refused = cleanReason(message.reason);
     if (message.kind === "done") finished = true;
     if (message.kind !== "game") return;

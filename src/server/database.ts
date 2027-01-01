@@ -1,8 +1,10 @@
 import pg from "pg";
 import { SCHEMA } from "./schema.ts";
 
-/** Any number, the same in every copy of this site. */
+/** Any two numbers, the same in every copy of this site. */
 const SCHEMA_LOCK = 7_140_001;
+/** Held while the line of waiting bots changes, so that its limits count every bot. */
+export const QUEUE_LOCK = 7_140_002;
 
 export type Query = Pick<pg.ClientBase, "query">;
 

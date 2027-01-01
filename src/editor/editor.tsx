@@ -92,7 +92,7 @@ function Editor({ first, saved, returns }: { first: SavedBot; saved: readonly Sa
   }
 
   function remove() {
-    if (!confirm(`Delete ${kept?.name ?? name}? Its code is kept only in this browser.`)) return;
+    if (!confirm(`Delete ${kept?.name ?? name} from this browser? A version you submitted stays on this site.`)) return;
     deleteBot(first.id);
     router.replace(`/bot?id=${crypto.randomUUID()}`);
   }

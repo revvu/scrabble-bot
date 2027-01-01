@@ -1,3 +1,4 @@
+import { constants } from "node:os";
 import { spawn, type ChildProcessByStdio } from "node:child_process";
 import type { Readable, Writable } from "node:stream";
 import { fileURLToPath } from "node:url";
@@ -8,6 +9,7 @@ import {
   LATE_MOVE,
   loadFailure,
   moveFailure,
+  NOT_AN_ANSWER,
   parseBody,
   type Bot,
   type BotAnswer,
@@ -48,6 +50,17 @@ function botEnvironment(launcher: Launcher): NodeJS.ProcessEnv {
   }
   // A fixed hash seed keeps the order of a set of strings the same, so a seeded game can repeat.
   return Object.assign(environment, { PYTHONHASHSEED: "0", PYTHONDONTWRITEBYTECODE: "1" });
+}
+
+/**
+ * For a program that runs bots. A bot is in its own process group, which Ctrl+C and a closed
+ * terminal do not reach. Only this process's exit handler stops it, and a signal that ends this
+ * process by default skips that handler.
+ */
+export function stopBotsOnSignals(): void {
+  for (const signal of ["SIGHUP", "SIGINT", "SIGQUIT", "SIGTERM"] as const) {
+    process.once(signal, () => process.exit(128 + constants.signals[signal]));
+  }
 }
 
 /** One running Python process that holds a loaded bot. */
@@ -157,7 +170,8 @@ export class PythonBot implements Bot {
     if (kind === "ready") return undefined;
     this.stop();
     if (kind === "late") return LATE_LOAD;
-    return kind === "failed" ? loadFailure(body) : body;
+    if (kind === "failed") return loadFailure(body);
+    return kind === "ended" ? body : NOT_AN_ANSWER;
   }
 
   /** The time limit runs from sending the position to receiving the answer. */
@@ -168,8 +182,8 @@ export class PythonBot implements Bot {
     if (kind === "move") return { ok: true, answer: parseBody(body), tookMs };
     if (kind === "error") return { ok: false, cause: "failed", reason: moveFailure(body), tookMs };
     this.stop();
-    const late = kind === "late";
-    return { ok: false, cause: late ? "late" : "failed", reason: late ? LATE_MOVE : body, tookMs };
+    if (kind === "late") return { ok: false, cause: "late", reason: LATE_MOVE, tookMs };
+    return { ok: false, cause: "failed", reason: kind === "ended" ? body : NOT_AN_ANSWER, tookMs };
   }
 
   stop(): void {

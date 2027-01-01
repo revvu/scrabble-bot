@@ -54,6 +54,34 @@ test("a submitted bot is judged, ranked, and watched by someone else who cannot 
   expect(received.join("")).not.toContain("PRIVATE_PLAN");
 });
 
+// Intent: a person can choose a bot they submitted from the list. What
+// was judged stays as it was while its writer goes on changing the code.
+test("the writer watches the judged games of a submitted bot, whatever became of its code", async ({ page }) => {
+  const name = newName("Mine");
+  await submit(page, name, `${SAMPLE}\n# ${name}\n`);
+  await isJudged(page, name);
+  const scores = await squares(page).allTextContents();
+  await page.getByRole("link", { name: "Edit code" }).click();
+  await openFile(page, "def make_move(board, rack, bag, words_left):\n    return []\n");
+  await page.getByRole("button", { name: "Watch it play" }).click();
+
+  const who = page.getByRole("combobox", { name: "Who plays" });
+  await who.click();
+  await expect(page.getByRole("group", { name: "Your bots" }).getByRole("option", { name: `${name} Not tested` })).toBeVisible();
+  await page.getByRole("group", { name: "Your submitted bots" }).getByRole("option", { name }).click();
+  await expect(page.getByRole("group", { name: "Its ten judged games" }).locator("label")).toHaveText(scores);
+});
+
+test("a judging page that will never have an answer asks for one once", async ({ page }) => {
+  let asked = 0;
+  page.on("request", (request) => (asked += Number(request.url().includes("/api/submissions/"))));
+  await page.goto("/judging?id=00000000-0000-4000-8000-000000000000");
+  await expect(page.getByRole("heading", { name: "This run cannot be shown" })).toBeVisible();
+  // Longer than the second between two looks at a run that goes on.
+  await page.waitForTimeout(2500);
+  expect(asked).toBe(1);
+});
+
 // Intent: names are unique across the whole leaderboard.
 test("a name that someone else uses cannot be submitted", async ({ page, browser }) => {
   const name = newName("Mine");
@@ -64,8 +92,8 @@ test("a name that someone else uses cannot be submitted", async ({ page, browser
   await expect(other.getByRole("button", { name: "Submit to the leaderboard" })).toBeDisabled();
 });
 
-// A bug this holds down: the built site left out the dictionary's second list, so it threw away
-// the judged games of any bot that played one of the words added to ENABLE, such as EW.
+// The built site checks judged games with the whole dictionary, which is two files. EW is only in
+// the second one.
 test("a judged bot may play the words that were added to the dictionary", async ({ page }) => {
   const playsAddition = `
 def make_move(board, rack, bag, words_left):

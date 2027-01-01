@@ -3,7 +3,7 @@
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useSavedBots } from "../browser/saved-bots.ts";
-import { ask } from "../browser/site.ts";
+import { ask, SiteError } from "../browser/site.ts";
 import { average } from "../charts/histogram.ts";
 import { ButtonLink } from "../components/button.tsx";
 import { Histogram } from "../components/histogram.tsx";
@@ -18,7 +18,7 @@ const BETWEEN_LOOKS_MS = 1_000;
 
 const isOver = ({ status }: OwnSubmission) => status !== "queued" && status !== "judging";
 
-/** Asks again every second until the run is over. A failed request is tried again too. */
+/** Asks again every second until the run is over. A request that failed in passing is tried again too. */
 function useSubmission(id: string): { submission?: OwnSubmission; problem?: string } {
   const [state, setState] = useState<{ submission?: OwnSubmission; problem?: string }>({});
   useEffect(() => {
@@ -33,6 +33,7 @@ function useSubmission(id: string): { submission?: OwnSubmission; problem?: stri
         } catch (error) {
           if (signal.aborted) return;
           setState(({ submission }) => ({ submission, problem: (error as Error).message }));
+          if (error instanceof SiteError && !error.passing) return;
         }
         await new Promise((resolve) => setTimeout(resolve, BETWEEN_LOOKS_MS));
       }

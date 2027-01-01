@@ -29,6 +29,9 @@ export function describePosition(game: Game): string {
   });
 }
 
+/** What to say about a message that answers nothing. */
+export const NOT_AN_ANSWER = "the bot's program sent something that is not an answer";
+
 /** A bot can write messages by itself, so the body of one may hold anything. */
 export function parseBody(body: string): unknown {
   try {
@@ -38,7 +41,13 @@ export function parseBody(body: string): unknown {
   }
 }
 
+/** Turning anything but text into text can itself fail, and the bot chooses what this is. */
+function textOf(body: string): string {
+  const parsed = parseBody(body);
+  return typeof parsed === "string" ? parsed : body;
+}
+
 export const LATE_MOVE = `no move within ${MOVE_LIMIT_MS / 1000} seconds`;
 export const LATE_LOAD = `the bot did not load within ${LOAD_LIMIT_MS / 1000} seconds`;
-export const loadFailure = (body: string) => `the bot could not be loaded\n${parseBody(body)}`;
-export const moveFailure = (body: string) => `make_move() failed\n${parseBody(body)}`;
+export const loadFailure = (body: string) => `the bot could not be loaded\n${textOf(body)}`;
+export const moveFailure = (body: string) => `make_move() failed\n${textOf(body)}`;

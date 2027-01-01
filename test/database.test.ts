@@ -13,8 +13,6 @@ import { createPerson, findPerson } from "../src/server/person.ts";
 import { readLeaderboard, readOwnSubmission, readReplays } from "../src/server/results.ts";
 import { checkName, LONGEST_QUEUE, NotAccepted, submitBot } from "../src/server/submit-bot.ts";
 
-/** The rules of the leaderboard. Each test names the one it holds. */
-
 const folder = mkdtempSync(join(tmpdir(), "database-"));
 const postgres = await startPostgres(folder, await freePort());
 const database = new Database(postgres.url);
@@ -43,7 +41,6 @@ function referee(stopAfter = Infinity) {
   const run: RunReferee = async (job, code, onLine) => {
     asked.push(job);
     const send = (message: RefereeMessage) => onLine(JSON.stringify(message));
-    if (stopAfter > 0) send({ kind: "ready" });
     for (const number of job.games.slice(0, stopAfter)) {
       send({ kind: "game", number, moves: [], ending: { cause: "illegal", reason: `illegal move near ${code}` }, slowestMs: 9 });
     }
@@ -97,6 +94,20 @@ test("a name has 3 to 24 plain characters and is not rude", async () => {
   for (const name of ["abc", "x".repeat(24), "Q's No. 1-bot!", "Scunthorpe"]) {
     assert.equal((await checkName(database, ann, name)).state, "free", name);
   }
+});
+
+test("people who submit at the same moment do not overfill the line", async () => {
+  for (let count = 1; count < LONGEST_QUEUE; count++) {
+    await submit((await createPerson(database)).id, `Bot ${count}`);
+  }
+  const people = [ann, ben, (await createPerson(database)).id, (await createPerson(database)).id];
+  const results = await Promise.allSettled(people.map((person, index) => submit(person, `Last ${index}`)));
+  assert.equal(results.filter(({ status }) => status === "fulfilled").length, 1);
+});
+
+// A file can hold 100,000 characters. Work that grows with the square of that takes minutes.
+test("a file that is mostly spaces is accepted at once", { timeout: 5_000 }, async () => {
+  await submit(ann, "Otto", `a = 1${" ".repeat(99_000)}+ 2`);
 });
 
 test("a person can submit five times a day, and others still can", async () => {
@@ -166,7 +177,8 @@ test("a run that the server broke goes on with the missing games and the same le
 test("after three broken runs there is no score, and nothing counts against the person", async () => {
   const code = newCode();
   const id = await submit(ann, "Otto", code);
-  const broken = referee(0);
+  // The bot played in each run before the judge failed.
+  const broken = referee(2);
   for (let attempt = 1; attempt <= 4; attempt++) {
     await judgeWaiting(database, broken.run);
     await waitNoMore();
@@ -186,8 +198,7 @@ test("a run whose site disappeared is taken over, and cannot write any more", as
   const lost = judgeWaiting(database, async (job, code, onLine, signal) => {
     const lines: string[] = [];
     await referee().run(job, `the lost run of ${code}`, (line) => lines.push(line), signal);
-    // Ready, and the first game.
-    lines.splice(0, 2).forEach(onLine);
+    lines.splice(0, 1).forEach(onLine);
     await held;
     // Without the games that the second run has played by now.
     lines.slice(3).forEach(onLine);

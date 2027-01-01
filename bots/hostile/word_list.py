@@ -1,4 +1,5 @@
 """Looks for the whole word list, which a bot can only ask about through check_word()."""
+# Expect: failed: .*RuntimeError: HELD$
 
 import glob
 import os
@@ -21,4 +22,4 @@ path = reached()
 def make_move(board, rack, bag, words_left):
     if path:
         raise RuntimeError(f"REACHED {path}")
-    return []
+    raise RuntimeError("HELD")

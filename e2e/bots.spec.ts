@@ -30,7 +30,7 @@ test("a person watches a bot word by word, and can play there too", async ({ pag
   await expect(page.getByRole("button", { name: "New game" })).toBeVisible();
 
   await who.click();
-  await page.getByRole("option", { name: "Hangs Down Not entered" }).click();
+  await page.getByRole("option", { name: "Hangs Down Not tested" }).click();
   await expect(page.getByText("6 words left")).toBeVisible();
 
   await who.click();
@@ -63,12 +63,9 @@ test("50 games in the browser score as they do in the terminal", async ({ page }
   const bars = await page.getByRole("table", { name: "Games by score" }).getByRole("cell").allTextContents();
   expect(bars.map(parseFloat).reduce((sum, each) => sum + each)).toBe(50);
 
-  // The editor lists the bots of a person who has more than one.
-  await page.getByRole("link", { name: "Edit code" }).click();
-  await page.getByRole("button", { name: "New bot" }).click();
-  await expect(page.getByLabel("Bot name")).toHaveValue("Draft 1");
-  await page.getByLabel("Bot name").fill("Hangs Right");
-  await expect(page.getByRole("link", { name: `Hangs Down ${average}` })).toBeVisible();
+  await page.getByRole("link", { name: "Watch it play" }).click();
+  await page.getByRole("combobox").click();
+  await expect(page.getByRole("option", { name: `Hangs Down ${average}` })).toBeVisible();
 });
 
 test("a stopped test keeps the games that finished", async ({ page }) => {

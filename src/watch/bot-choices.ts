@@ -1,5 +1,6 @@
 import type { SavedBot } from "../browser/saved-bots.ts";
 import type { Ranking } from "../browser/site.ts";
+import type { RankedBot } from "../server/results.ts";
 import type { Choice, ChoiceGroup } from "./bot-select.tsx";
 
 export type WatchableBot = Pick<SavedBot, "id" | "name" | "code" | "testAverage"> & { own: boolean };
@@ -42,30 +43,27 @@ export function listChoices({ saved, ranking, sample, selected, selectedName }: 
   groups: ChoiceGroup[];
   selected: string;
 } {
-  const key = (name: string) => name.trim().toLowerCase();
-  const scores = new Map(ranking?.yours.map(({ name, average }) => [key(name), average.toFixed(1)]));
-  const own = saved.map(({ id, name }) => ({
+  const drafts = saved.map(({ id, name, testAverage }) => ({
     id: botPath(id),
     name,
-    value: ranking && (scores.get(key(name)) ?? "Not entered"),
+    value: testAverage?.toFixed(1) ?? "Not tested",
   }));
+  const judged = ({ id, name, average }: RankedBot) => ({ id: rankedPath(id), name, value: average.toFixed(1) });
+  const submitted: Choice[] = (ranking?.yours ?? []).map(judged);
+  const others: Choice[] = (ranking?.bots ?? []).filter(({ yours }) => !yours).map(judged);
 
   const selectedPath = "ranked" in selected ? rankedPath(selected.ranked) : botPath(selected.bot);
-  const written = new Set(saved.map(({ name }) => key(name)));
-  const ranked: Choice[] = (ranking?.bots ?? [])
-    // A bot that can play here is already among the person's own.
-    .filter(({ id, name, yours }) => rankedPath(id) === selectedPath || !yours || !written.has(key(name)))
-    .map(({ id, name, average }) => ({ id: rankedPath(id), name, value: average.toFixed(1) }));
-  if ("ranked" in selected && !ranked.some(({ id }) => id === selectedPath)) {
-    ranked.push({ id: selectedPath, name: selectedName ?? "" });
+  if ("ranked" in selected && ![...submitted, ...others].some(({ id }) => id === selectedPath)) {
+    others.push({ id: selectedPath, name: selectedName ?? "" });
   }
 
   return {
     selected: selectedPath,
     groups: [
       { choices: [{ id: botPath(YOURSELF), name: "Play it yourself" }] },
-      { name: "Your bots", choices: [...own, { id: NEW_BOT, name: "Write a bot" }] },
-      ...(ranked.length > 0 ? [{ name: "Leaderboard", choices: ranked }] : []),
+      { name: "Your bots", choices: [...drafts, { id: NEW_BOT, name: "Write a bot" }] },
+      ...(submitted.length > 0 ? [{ name: "Your submitted bots", choices: submitted }] : []),
+      ...(others.length > 0 ? [{ name: "Leaderboard", choices: others }] : []),
       { name: "Sample bot", choices: [{ id: botPath(sample.id), name: sample.name }] },
     ],
   };

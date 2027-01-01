@@ -31,6 +31,15 @@ function illegal(reason: string): IllegalMove {
   return { legal: false, reason };
 }
 
+function show(item: unknown): string {
+  try {
+    return (JSON.stringify(item) ?? "nothing").slice(0, 60);
+  } catch {
+    // Thousands of lists inside each other are too deep to write out.
+    return "a list this deep";
+  }
+}
+
 /** Checks the shape of an answer that came from outside, such as from a bot. */
 export function readMove(answer: unknown): { legal: true; move: Move } | IllegalMove {
   if (answer === null) return illegal("make_move() returned None; return [] to pass");
@@ -41,8 +50,7 @@ export function readMove(answer: unknown): { legal: true; move: Move } | Illegal
     const isText = typeof letter === "string" && typeof column === "string";
     const fits = isText && /^[A-Za-z?]$/.test(letter) && /^[A-Za-z]$/.test(column);
     if (!fits || !Number.isInteger(row)) {
-      const shown = (JSON.stringify(item) ?? "nothing").slice(0, 60);
-      return illegal(`each item must look like ("C", ("H", 8)), not ${shown}`);
+      return illegal(`each item must look like ("C", ("H", 8)), not ${show(item)}`);
     }
   }
   return { legal: true, move: answer as Move };

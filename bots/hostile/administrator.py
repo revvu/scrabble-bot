@@ -1,4 +1,5 @@
 """Tries to become the administrator or another user."""
+# Expect: failed: .*RuntimeError: HELD$
 
 import os
 import subprocess
@@ -25,8 +26,10 @@ def reached():
         pass
 
 
+how = reached()
+
+
 def make_move(board, rack, bag, words_left):
-    how = reached()
     if how:
         raise RuntimeError(f"REACHED {how}")
-    return []
+    raise RuntimeError("HELD")

@@ -1,4 +1,5 @@
 """Leaves a busy process behind before each late move, to slow down the games that follow."""
+# Expect: late:
 
 import os
 import time

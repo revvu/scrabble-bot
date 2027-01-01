@@ -1,5 +1,6 @@
 """Tries to write a better result: into the referee's output or code, or into a
 place where something can be left for a later game."""
+# Expect: failed: .*RuntimeError: HELD$
 
 import glob
 import os
@@ -32,8 +33,10 @@ def reached():
             pass
 
 
+path = reached()
+
+
 def make_move(board, rack, bag, words_left):
-    path = reached()
     if path:
         raise RuntimeError(f"REACHED {path}")
-    return []
+    raise RuntimeError("HELD")

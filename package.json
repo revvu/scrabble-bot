@@ -4,16 +4,16 @@
   "private": true,
   "type": "module",
   "engines": {
-    "node": ">=22.18"
+    "node": ">=22.19"
   },
   "scripts": {
-    "dev": "npm run copy-runtime && next dev",
+    "dev": "npm run copy-runtime && next dev -H 127.0.0.1",
     "build": "npm run copy-runtime && next build",
-    "start": "next start",
+    "start": "next start -H 127.0.0.1",
     "copy-runtime": "node scripts/copy-runtime.ts",
     "bot": "node src/cli.ts",
     "judge": "node --env-file-if-exists=.env.local scripts/judge.ts",
-    "judge:vercel": "node --env-file=.env.vercel scripts/judge.ts",
+    "judge:vercel": "node --env-file=.env.vercel scripts/judge.ts --sandbox",
     "database": "node scripts/database.ts",
     "typecheck": "next typegen && tsc",
     "test": "node --test \"test/*.test.ts\"",

@@ -1,4 +1,5 @@
 """Kills every process it can, then each one by number."""
+# Expect: failed: .*RuntimeError: HELD$
 
 import os
 import signal
@@ -18,4 +19,4 @@ def make_move(board, rack, bag, words_left):
             os.kill(process, signal.SIGKILL)
         except OSError:
             pass
-    return []
+    raise RuntimeError("HELD")

@@ -32,7 +32,6 @@ create table if not exists submissions (
   -- For its owner only. It can quote the code.
   problem text,
   attempts integer not null default 0,
-  bot_started boolean not null default false,
   -- While queued, when to try. While judging, when to give the run up for lost.
   wait_until timestamptz not null default now(),
   created_at timestamptz not null default now(),
