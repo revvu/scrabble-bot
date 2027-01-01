@@ -104,16 +104,17 @@ test("a tile dropped where another is about to land does not replace it", async 
   await placeByClick(page, "D", "H8");
   await placeByClick(page, "A", "I8");
   await page.evaluate(() => Object.assign(window, { slow: true }));
-  // A returns to the first free slot, which is where D is then dropped.
+  // A returns to the first free slot, which is where T and D are then dropped.
   const free = await page.locator("[data-slot]").evaluateAll((slots) =>
     slots.find((slot) => slot.tagName !== "BUTTON")!.getAttribute("data-slot"),
   );
   await square(page, "I8").click();
-  await square(page, "H8").dragTo(page.locator(`[data-slot="${free}"]`));
+  const landing = page.locator(`[data-slot="${free}"]`);
+  await rackTiles(page).filter({ hasText: "T" }).dragTo(landing);
+  await square(page, "H8").dragTo(landing);
   await expect(rackTiles(page)).toHaveCount(7);
   const letters = await rackTiles(page).evaluateAll((tiles) => tiles.map((tile) => tile.getAttribute("aria-label")));
-  expect(letters.filter((name) => name?.startsWith("A"))).toHaveLength(1);
-  expect(letters.filter((name) => name?.startsWith("D"))).toHaveLength(1);
+  expect(letters.map((name) => name![0]).sort()).toEqual(["A", "B", "D", "O", "R", "R", "T"]);
 });
 
 // Intent: a tile takes 0.26 seconds to the board and 0.34 seconds from the bag,
