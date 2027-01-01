@@ -34,7 +34,7 @@ The command runs the bot as an ordinary program with your own permissions, so on
 
 ## Write a bot
 
-A bot is one Python file of up to 100 KB that defines `make_move()`. Start from [bots/first_word.py](bots/first_word.py), which plays the first word it finds and averages about 43 points.
+A bot is one Python file of up to 100 KB that defines `make_move()`. Start from [bots/first_word.py](bots/first_word.py), which plays the first word it finds and averages about 41 points.
 
 ```python
 def make_move(board, rack, bag, words_left):

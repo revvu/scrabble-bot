@@ -244,7 +244,7 @@ export const STEPS: readonly Step[] = [
       <>
         <p>This bot plays the first word it finds. It opens with the longest word on its rack.</p>
         <p>After that it hangs a short word down from a letter with nothing around the squares below it.</p>
-        <p>It never uses a blank or a swap, and it does not look at points. It scores about 43 in a game.</p>
+        <p>It never uses a blank or a swap, and it does not look at points. It scores about 41 in a game.</p>
         <p>Open it in the editor and change it, or keep the function’s first line and start over.</p>
       </>
     ),
