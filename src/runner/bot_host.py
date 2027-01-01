@@ -10,22 +10,11 @@ The runner writes one position as JSON for each move.
 
 import json
 import os
-import subprocess
 import sys
-import threading
 import traceback
 import types
 
 BOT_FILE, *WORD_LISTS = sys.argv[1:]
-
-checker = subprocess.Popen(
-    [sys.executable, "-S", "-s", os.path.join(os.path.dirname(__file__), "word_checker.py"), *WORD_LISTS],
-    stdin=subprocess.PIPE,
-    stdout=subprocess.PIPE,
-    bufsize=0,
-)
-# A bot with threads may check two words at once, and each answer belongs to one question.
-checking = threading.Lock()
 
 # The bot gets its own standard streams, so a print() cannot be taken for a message.
 requests = os.fdopen(os.dup(0), "r", encoding="utf-8")
@@ -34,6 +23,20 @@ nothing = os.open(os.devnull, os.O_RDONLY)
 os.dup2(nothing, 0)
 os.close(nothing)
 os.dup2(2, 1)
+
+
+def hash_words(paths):
+    hashes = set()
+    for path in paths:
+        with open(path, encoding="ascii") as file:
+            hashes.update(hash(word) for word in file.read().upper().split())
+    return hashes
+
+
+# A bot can look into this process, so it holds hashes: they answer check_word() and cannot be
+# turned back into a list of words. Asking another process hides the list too, but each answer
+# then takes up to ten times longer on a busy computer, and slow answers make a good bot late.
+WORD_HASHES = hash_words(WORD_LISTS)
 
 
 def send(kind, *rest):
@@ -45,11 +48,7 @@ def check_word(word):
     """Return True if the word is in the dictionary. Capitals do not matter."""
     if not isinstance(word, str):
         raise TypeError("check_word() takes a string, not " + type(word).__name__)
-    if not (word.isascii() and word.isalpha() and len(word) <= 15):
-        return False
-    with checking:
-        checker.stdin.write(word.encode("ascii") + b"\n")
-        return checker.stdout.read(1) == b"1"
+    return hash(word.upper()) in WORD_HASHES
 
 
 def describe(error):
@@ -76,8 +75,6 @@ def load(path):
 def main():
     # Otherwise a bot could import the runner's own files.
     del sys.path[0]
-    # The first answer waits for the word list, which should not use up the bot's first move.
-    check_word("A")
     # BaseException, because a bot that calls sys.exit() has to be reported too.
     try:
         bot = load(BOT_FILE)
