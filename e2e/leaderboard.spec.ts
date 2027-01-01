@@ -64,6 +64,26 @@ test("a name that someone else uses cannot be submitted", async ({ page, browser
   await expect(other.getByRole("button", { name: "Submit to the leaderboard" })).toBeDisabled();
 });
 
+// A bug this holds down: the built site left out the dictionary's second list, so it threw away
+// the judged games of any bot that played one of the words added to ENABLE, such as EW.
+test("a judged bot may play the words that were added to the dictionary", async ({ page }) => {
+  const playsAddition = `
+def make_move(board, rack, bag, words_left):
+    if not board:
+        for word in ("QI", "ZA", "EW", "OK"):
+            if all(letter in rack for letter in word):
+                return [(word[0], ("H", 8)), (word[1], ("I", 8))]
+        return [(tile, ("A", -1)) for tile in rack if tile not in "QZWKE"]
+    return []
+`;
+  const name = newName("Additions");
+  await submit(page, name, playsAddition);
+  await isJudged(page, name);
+  const scores = (await squares(page).allTextContents()).map(Number);
+  // EW on the center square scores the least of the four: (E1 + W4) x 2.
+  expect(Math.max(...scores)).toBeGreaterThanOrEqual(10);
+});
+
 // Intent: a quick check in the browser before a bot is sent.
 test("a bot that stops early in its quick game is sent only when its writer insists", async ({ page }) => {
   await writeBot(page, newName("Broken"), "def make_move(board, rack, bag, words_left):\n    return 1 / 0\n");
