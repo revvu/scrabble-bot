@@ -1,5 +1,6 @@
 import { readOwnSubmission } from "../../../../server/results.ts";
-import { answer, currentPerson, isId, judgeAfterwards, refuse, withDatabase } from "../../../../server/web.ts";
+import { currentPerson } from "../../../../server/cookie.ts";
+import { answer, isId, judgeAfterwards, refuse, withDatabase } from "../../../../server/web.ts";
 
 /** Judging goes on after the answer is sent. */
 export const maxDuration = 300;

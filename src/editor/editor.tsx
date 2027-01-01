@@ -4,8 +4,10 @@ import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useEffect, useRef, useState, type ChangeEvent, type ReactNode } from "react";
 import { deleteBot, isNewBotId, nameProblem, NAME_LENGTH, nextDraftName, readBot, saveBot, useSavedBots, type SavedBot } from "../browser/saved-bots.ts";
+import { useNameAnswer } from "../browser/site.ts";
 import { Button } from "../components/button.tsx";
 import { BOT_FILE_LIMIT_BYTES, isTooLarge, TOO_LARGE } from "../runner/limits.ts";
+import { SubmitButton } from "../submit/submit-button.tsx";
 import { CodeEditor } from "./code-editor.tsx";
 import styles from "./editor.module.css";
 
@@ -33,6 +35,7 @@ function Editor({ first, saved, returns }: { first: SavedBot; saved: readonly Sa
   const fileInput = useRef<HTMLInputElement>(null);
 
   const badName = nameProblem(name, first.id, saved);
+  const answer = useNameAnswer(badName === undefined ? name.trim() : undefined);
   const kept = saved.find(({ id }) => id === first.id);
   /** What this page last read or saved. Anything else in storage came from another tab. */
   const known = useRef(kept);
@@ -78,9 +81,14 @@ function Editor({ first, saved, returns }: { first: SavedBot; saved: readonly Sa
     save();
   }
 
-  function goTo(path: string) {
+  /** Whether what the page shows is also what is saved. */
+  function keep(): boolean {
     const unchanged = kept?.code === code.current && kept.name === name.trim();
-    if (!badName && (unchanged || save())) router.push(path);
+    return !badName && (unchanged || save());
+  }
+
+  function goTo(path: string) {
+    if (keep()) router.push(path);
   }
 
   function remove() {
@@ -92,7 +100,7 @@ function Editor({ first, saved, returns }: { first: SavedBot; saved: readonly Sa
   return (
     <main className={styles.page}>
       <div className={styles.about}>
-        <h1>Write a bot</h1>
+        <h1>Submit a bot</h1>
         <p>
           Write one function, make_move. It gets the board, your rack, the letters left in the bag and the words
           you have left.
@@ -114,20 +122,22 @@ function Editor({ first, saved, returns }: { first: SavedBot; saved: readonly Sa
               save(target.value);
             }}
           />
-          {kept && !badName && !problem && (
-            <span className={styles.saved}>
-              <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-                <path d="M2.5 8.5L6.5 12.5L13.5 4" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-              Saved
+          {(answer?.state === "free" || answer?.state === "yours") && (
+            <span className={styles.good}>
+              <Check />
+              {answer.state === "free" ? "Not taken" : "Yours"}
             </span>
           )}
         </div>
         <p id="bot-problem" role="status" className={styles.problem}>
-          {badName ?? problem}
+          {badName ?? problem ?? answer?.problem}
         </p>
-        <p>It has half a second for each move. A late move ends that game, and the points so far stand.</p>
-        <p>Your code stays in this browser.</p>
+        <div className={styles.terms}>
+          <p>It plays ten games of seven words. Its average is its score.</p>
+          <p>It has half a second for each move. A late move ends that game, and the points so far stand.</p>
+          <p>Your code stays private. Anyone can watch the bot play.</p>
+          <p>Only this browser can change the bot, and only whoever runs this site could read its code.</p>
+        </div>
         {saved.length > 1 && (
           <nav className={styles.bots} aria-labelledby="your-bots">
             <h2 id="your-bots">Your bots</h2>
@@ -144,30 +154,44 @@ function Editor({ first, saved, returns }: { first: SavedBot; saved: readonly Sa
           </nav>
         )}
         <div className={styles.actions}>
-          <Button look="primary" disabled={badName !== undefined} onClick={() => goTo(`/watch/test?bot=${first.id}`)}>
-            Test 50 games
-          </Button>
-          <Button disabled={badName !== undefined} onClick={() => goTo(`/watch?bot=${first.id}`)}>
-            Watch it play
+          <SubmitButton
+            disabled={badName !== undefined || answer?.problem !== undefined}
+            takeBot={() => (keep() ? { name: name.trim(), code: code.current } : undefined)}
+          />
+          <Button disabled={badName !== undefined} onClick={() => goTo(`/watch/test?bot=${first.id}`)}>
+            Test it on this computer first
           </Button>
         </div>
       </div>
       <section className={styles.editor} aria-label="Code">
         <div className={styles.bar}>
-          <code>make_move.py</code>
-          {kept && (
-            <>
-              <Button look="plain" onClick={remove}>
-                Delete
-              </Button>
-              <Button look="plain" onClick={() => router.push(`/bot?id=${crypto.randomUUID()}`)}>
-                New bot
-              </Button>
-            </>
-          )}
-          <Button look="plain" onClick={() => fileInput.current?.click()}>
-            Open a file
-          </Button>
+          <span className={styles.file}>
+            <code>make_move.py</code>
+            {kept && !badName && !problem && (
+              <span className={styles.good}>
+                <Check />
+                Saved
+              </span>
+            )}
+          </span>
+          <span className={styles.tools}>
+            <Button look="plain" disabled={badName !== undefined} onClick={() => goTo(`/watch?bot=${first.id}`)}>
+              Watch it play
+            </Button>
+            {kept && (
+              <>
+                <Button look="plain" onClick={remove}>
+                  Delete
+                </Button>
+                <Button look="plain" onClick={() => router.push(`/bot?id=${crypto.randomUUID()}`)}>
+                  New bot
+                </Button>
+              </>
+            )}
+            <Button look="plain" onClick={() => fileInput.current?.click()}>
+              Open a file
+            </Button>
+          </span>
           <input ref={fileInput} type="file" accept=".py,text/x-python" hidden onChange={openFile} />
         </div>
         <div className={styles.code}>
@@ -183,5 +207,13 @@ function Editor({ first, saved, returns }: { first: SavedBot; saved: readonly Sa
       </section>
       <section className={styles.returns}>{returns}</section>
     </main>
+  );
+}
+
+function Check() {
+  return (
+    <svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M5 12.5L10 17.5L19 7" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
   );
 }

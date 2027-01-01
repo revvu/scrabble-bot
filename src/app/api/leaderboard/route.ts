@@ -1,5 +1,6 @@
 import { readLeaderboard, readOwnBots } from "../../../server/results.ts";
-import { answer, currentPerson, withDatabase } from "../../../server/web.ts";
+import { currentPerson } from "../../../server/cookie.ts";
+import { answer, withDatabase } from "../../../server/web.ts";
 
 const MOST = 50;
 

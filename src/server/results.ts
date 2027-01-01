@@ -1,3 +1,4 @@
+import type { Board } from "../engine/board.ts";
 import type { Turn } from "../engine/game.ts";
 import type { EndCause } from "../runner/bot.ts";
 import type { Database } from "./database.ts";
@@ -43,6 +44,17 @@ export async function readLeaderboard(
     [personId ?? null, limit + 1],
   );
   return { bots: rows.slice(0, limit), more: rows.length > limit };
+}
+
+/** The board at the end of each bot's best game, by the bot's id. */
+export async function readBestBoards(database: Database, botIds: string[]): Promise<Record<string, Board>> {
+  const rows = await database.query<{ id: string; turns: Turn[] }>(
+    `select distinct on (bots.id) bots.id, turns
+     from bots join games on submission_id = ranked_submission_id
+     where bots.id = any($1) order by bots.id, score desc, number`,
+    [botIds],
+  );
+  return Object.fromEntries(rows.map(({ id, turns }) => [id, Object.assign({}, ...turns.map(({ placed }) => placed))]));
 }
 
 /** One person's ranked bots, however far down they are. */

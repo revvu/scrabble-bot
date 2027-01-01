@@ -1,9 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import type { Database } from "./database.ts";
 
-/** There are no accounts: whoever has this cookie owns the bots that were submitted with it. */
-export const PERSON_COOKIE = "person";
-
 const TOKEN = /^[A-Za-z0-9_-]{43}$/;
 
 const hash = (token: string) => createHash("sha256").update(token).digest();

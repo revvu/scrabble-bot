@@ -6,7 +6,7 @@ import { BotEditor } from "../../editor/editor.tsx";
 import { boardAfter, CAT, moveAsPython, newSquares } from "../../guide/examples.ts";
 import { SAMPLE_BOT } from "../../guide/sample-bot.ts";
 
-export const metadata: Metadata = { title: "Write a bot" };
+export const metadata: Metadata = { title: "Submit a bot" };
 
 export default function BotPage() {
   return (

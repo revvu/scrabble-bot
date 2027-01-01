@@ -1,13 +1,8 @@
 .status {
-  margin-top: 14px;
+  margin: 14px 0;
   font-size: 17px;
   font-weight: 500;
   line-height: 24px;
-}
-
-.status a {
-  display: inline-block;
-  margin-top: 8px;
 }
 
 .problem {

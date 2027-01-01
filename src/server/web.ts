@@ -1,8 +1,6 @@
-import { cookies } from "next/headers";
 import { after } from "next/server";
 import { database, type Database } from "./database.ts";
 import { judgeWaiting } from "./judge-queue.ts";
-import { findPerson, PERSON_COOKIE } from "./person.ts";
 
 export const NOT_CONNECTED = "This site has no database yet, so bots cannot be submitted.";
 
@@ -26,24 +24,6 @@ export async function withDatabase(work: (database: Database) => Promise<Respons
     console.error(error);
     return refuse("Something went wrong on the site. Try again in a minute.", 500);
   }
-}
-
-export async function currentPerson(connected: Database): Promise<string | undefined> {
-  return findPerson(connected, (await cookies()).get(PERSON_COOKIE)?.value);
-}
-
-const FOUR_HUNDRED_DAYS = 400 * 24 * 60 * 60;
-
-/** Browsers keep a cookie for at most 400 days, so each submission renews it. */
-export async function keepPerson(token: string): Promise<void> {
-  (await cookies()).set(PERSON_COOKIE, token, {
-    httpOnly: true,
-    sameSite: "lax",
-    // `next start` serves http on this computer, where some browsers drop a secure cookie.
-    secure: Boolean(process.env.VERCEL),
-    path: "/",
-    maxAge: FOUR_HUNDRED_DAYS,
-  });
 }
 
 /** Judges waiting bots after the answer is sent. */

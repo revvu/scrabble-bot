@@ -1,8 +1,7 @@
-import { cookies } from "next/headers";
 import { BOT_FILE_LIMIT_BYTES, TOO_LARGE } from "../../../runner/limits.ts";
-import { createPerson, PERSON_COOKIE } from "../../../server/person.ts";
+import { keepPerson } from "../../../server/cookie.ts";
 import { NotAccepted, submitBot } from "../../../server/submit-bot.ts";
-import { answer, currentPerson, judgeAfterwards, keepPerson, refuse, withDatabase } from "../../../server/web.ts";
+import { answer, judgeAfterwards, refuse, withDatabase } from "../../../server/web.ts";
 
 /** Judging goes on after the answer is sent. */
 export const maxDuration = 300;
@@ -20,12 +19,9 @@ export async function POST(request: Request): Promise<Response> {
   if (typeof name !== "string" || typeof code !== "string") return refuse("Send a name and code.", 400);
 
   return withDatabase(async (database) => {
-    const known = await currentPerson(database);
-    const token = (await cookies()).get(PERSON_COOKIE)?.value;
-    const person = known !== undefined && token !== undefined ? { id: known, token } : await createPerson(database);
-    await keepPerson(person.token);
+    const person = await keepPerson(database);
     try {
-      const id = await submitBot(database, person.id, { name, code });
+      const id = await submitBot(database, person, { name, code });
       judgeAfterwards(database);
       return answer({ id }, 201);
     } catch (error) {

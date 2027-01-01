@@ -57,12 +57,15 @@
   }
 }
 
-@media (max-width: 420px) {
+@media (max-width: 480px) {
   .menu {
-    gap: 16px;
+    justify-content: space-between;
+    gap: 0;
+    width: 100%;
   }
 
+  /* As large as lets every page stay on one line. */
   .menu a {
-    font-size: 17px;
+    font-size: min(17px, 3.8vw);
   }
 }

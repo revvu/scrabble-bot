@@ -1,11 +1,7 @@
-import { BrowserBot } from "../browser/browser-bot.ts";
-import { randomSeed } from "../browser/random-seed.ts";
-import { loadDictionary } from "../browser/word-lists.ts";
-import { startGame, type Game } from "../engine/game.ts";
+import type { Game } from "../engine/game.ts";
 import { countLetters } from "../engine/letters.ts";
-import { seededRandom } from "../engine/random.ts";
-import { playBotTurn } from "../runner/play-bot-game.ts";
 import { Pacer } from "./pacer.ts";
+import type { Player } from "./player.ts";
 import { Store } from "./store.ts";
 import { Table } from "./table.ts";
 
@@ -23,32 +19,31 @@ export type WatchedGameState = {
   endedEarly: string | undefined;
 };
 
-/** One game that a bot plays while a person watches. */
+/** One game that a person watches, word by word. */
 export class WatchedGame extends Store<WatchedGameState> {
   readonly table = new Table();
-  readonly #source: string;
+  readonly #makePlayer: () => Player;
   #pacer = new Pacer();
-  #bot: BrowserBot | undefined;
+  #player: Player | undefined;
 
-  constructor(source: string, speed: Speed = 1) {
+  constructor(makePlayer: () => Player, speed: Speed = 1) {
     super({ game: undefined, phase: "starting", paused: false, speed, endedEarly: undefined });
-    this.#source = source;
+    this.#makePlayer = makePlayer;
     this.table.speed = speed;
   }
 
   async start(): Promise<void> {
     this.stop();
-    const bot = (this.#bot = new BrowserBot(this.#source));
+    const player = (this.#player = this.#makePlayer());
     const pacer = (this.#pacer = new Pacer());
-    const stopped = () => this.#bot !== bot;
+    const stopped = () => this.#player !== player;
 
-    const random = seededRandom(randomSeed());
-    let game = startGame(random);
+    let game = player.deal();
     this.update({ game, phase: "starting", paused: false, endedEarly: undefined });
     const dealt = this.table.draw(game.rack, countLetters(game.bag));
 
     try {
-      const [dictionary, problem] = await Promise.all([loadDictionary(), bot.load(), dealt]);
+      const [problem] = await Promise.all([player.load(), dealt]);
       if (stopped()) return;
       if (problem !== undefined) return this.#end(problem);
       this.update({ phase: "playing" });
@@ -56,7 +51,7 @@ export class WatchedGame extends Store<WatchedGameState> {
       while (game.wordsLeft > 0) {
         await pacer.next(BETWEEN_WORDS_MS / this.state.speed);
         if (stopped()) return;
-        const turn = await playBotTurn(bot, game, dictionary, random);
+        const turn = await player.play(game);
         if (stopped()) return;
         if ("endedEarly" in turn) return this.#end(turn.endedEarly);
         game = turn.game;
@@ -70,8 +65,8 @@ export class WatchedGame extends Store<WatchedGameState> {
   }
 
   stop(): void {
-    this.#bot?.stop();
-    this.#bot = undefined;
+    this.#player?.stop();
+    this.#player = undefined;
     this.#pacer.stop();
     this.table.clear();
   }
@@ -97,13 +92,13 @@ export class WatchedGame extends Store<WatchedGameState> {
     this.table.beginMove();
     if (turn.kind === "exchange") await this.table.returnToBag(this.table.slotsOf(turn.tiles));
     else await this.table.place(turn.placed);
-    if (this.#bot === undefined) return;
+    if (this.#player === undefined) return;
     this.update({ game });
     await this.table.draw(turn.drawn, countLetters(game.bag));
   }
 
   #end(endedEarly?: string): void {
-    this.#bot?.stop();
+    this.#player?.stop();
     this.update({ phase: "over", endedEarly });
   }
 }

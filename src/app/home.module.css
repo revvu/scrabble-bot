@@ -87,6 +87,10 @@
 }
 
 @media (max-width: 480px) {
+  .menu strong {
+    flex: none;
+  }
+
   .menu span {
     width: 150px;
   }
