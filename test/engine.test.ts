@@ -91,7 +91,20 @@ test("new tiles may fill the spaces around letters already on the board", () => 
 
 // Intent: the contract for make_move().
 test("an answer of the wrong shape is refused before it reaches the board", () => {
-  for (const answer of [null, {}, "CAT", 7, ["C"], [["C", "H8"]], [["CA", ["H", 8]]], [["C", ["H", 8.5]]], [["C", ["H", "8"]]]]) {
+  const answers = [
+    null,
+    {},
+    "CAT",
+    7,
+    ["C"],
+    [["C", "H8"]],
+    [["CA", ["H", 8]]],
+    [[["c"], ["H", 8]]],
+    [["C", [["H"], 8]]],
+    [["C", ["H", 8.5]]],
+    [["C", ["H", "8"]]],
+  ];
+  for (const answer of answers) {
     assert.equal(readMove(answer).legal, false, JSON.stringify(answer));
   }
   assert.equal(readMove([["C", ["H", 8]]]).legal, true);

@@ -38,7 +38,8 @@ export function readMove(answer: unknown): { legal: true; move: Move } | Illegal
   for (const item of answer) {
     const [letter, square] = Array.isArray(item) && item.length === 2 ? item : [];
     const [column, row] = Array.isArray(square) && square.length === 2 ? square : [];
-    const fits = /^[A-Za-z?]$/.test(String(letter)) && /^[A-Za-z]$/.test(String(column));
+    const isText = typeof letter === "string" && typeof column === "string";
+    const fits = isText && /^[A-Za-z?]$/.test(letter) && /^[A-Za-z]$/.test(column);
     if (!fits || !Number.isInteger(row)) {
       const shown = (JSON.stringify(item) ?? "nothing").slice(0, 60);
       return illegal(`each item must look like ("C", ("H", 8)), not ${shown}`);

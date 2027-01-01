@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { statSync } from "node:fs";
+import { constants } from "node:os";
 import { resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { bonusAt, COLUMNS, SIZE, squareAt, type Board } from "./engine/board.ts";
@@ -120,9 +121,11 @@ async function main(): Promise<void> {
   console.log(`Slowest move ${(slowest / 1000).toFixed(3)} seconds`);
 }
 
-// The bot runs in its own process group, which Ctrl+C does not reach. Exiting stops it.
-process.once("SIGINT", () => process.exit(130));
-process.once("SIGTERM", () => process.exit(143));
+// The bot runs in its own process group, which Ctrl+C and a closed terminal do not reach. Only the
+// runner's exit handler stops it, and a signal that ends this process by default skips that handler.
+for (const signal of ["SIGHUP", "SIGINT", "SIGQUIT", "SIGTERM"] as const) {
+  process.once(signal, () => process.exit(128 + constants.signals[signal]));
+}
 
 try {
   await main();

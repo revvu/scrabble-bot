@@ -1,5 +1,9 @@
 import assert from "node:assert/strict";
-import { execFile } from "node:child_process";
+import { execFile, spawn } from "node:child_process";
+import { once } from "node:events";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 import { promisify } from "node:util";
@@ -40,4 +44,31 @@ test("a seed repeats its games, and a run without one does not", async () => {
 test("a wrong command says what to change and fails", async () => {
   await assert.rejects(run("bots/none.py"), /There is no file at/);
   await assert.rejects(run("bots/first_word.py", "--games", "0"), /whole number from 1/);
+});
+
+// Intent: closing the terminal window left a looping bot running with nothing to time it out.
+test("a bot stops with the command, whichever signal ends it", async (t) => {
+  const folder = mkdtempSync(join(tmpdir(), "bots-"));
+  t.after(() => rmSync(folder, { recursive: true }));
+  const bot = join(folder, "slow.py");
+  writeFileSync(
+    bot,
+    `import time
+def make_move(board, rack, bag, words_left):
+    print("thinking", flush=True)
+    time.sleep(3)
+    print("still running", flush=True)
+`,
+  );
+  for (const signal of ["SIGHUP", "SIGINT", "SIGQUIT", "SIGTERM"] as const) {
+    const command = spawn(process.execPath, ["src/cli.ts", bot], { cwd: root });
+    let printed = "";
+    command.stderr.setEncoding("utf8").on("data", (text: string) => {
+      if (printed === "") command.kill(signal);
+      printed += text;
+    });
+    // The bot shares this stream, so it closes only once the bot is gone too.
+    await once(command, "close");
+    assert.equal(printed, "thinking\n", signal);
+  }
 });
