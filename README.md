@@ -28,7 +28,7 @@ npm run database
 
 Leave that running and start the website in another terminal. The tables are made on first use, and the files are in `.local/database`.
 
-`JUDGE=local` in `.env.local` judges bots on your own computer, with your own permissions. Use it only for bots you trust. The site refuses it on Vercel.
+`JUDGE=local` in `.env.local` judges bots on your own computer, with your own permissions. Use it only for bots you trust. The site refuses it on Vercel. `npm run judge -- bots/first_word.py` judges a file the same way without the website.
 
 ## Run a bot in the terminal
 
