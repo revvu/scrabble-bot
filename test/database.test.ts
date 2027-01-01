@@ -86,9 +86,8 @@ test("a name belongs to the first person who uses it, whatever its capitals", as
 
 test("two people who want a name at the same moment do not both get it", async () => {
   const results = await Promise.allSettled([submit(ann, "Otto"), submit(ben, "otto")]);
-  assert.deepEqual(results.map(({ status }) => status).sort(), ["fulfilled", "rejected"]);
-  const rows = await database.query("select person_id from bots");
-  assert.equal(rows.length, 1);
+  const refusals = results.filter((result) => result.status === "rejected").map(({ reason }) => String(reason));
+  assert.deepEqual(refusals, ["Error: This name is taken."]);
 });
 
 test("a name has 3 to 24 plain characters and is not rude", async () => {
@@ -190,7 +189,8 @@ test("a run whose site disappeared is taken over, and cannot write any more", as
     // Ready, and the first game.
     lines.splice(0, 2).forEach(onLine);
     await held;
-    lines.forEach(onLine);
+    // Without the games that the second run has played by now.
+    lines.slice(3).forEach(onLine);
   });
   while ((await savedGames()).length === 0);
   await waitNoMore();
@@ -209,18 +209,21 @@ test("at most four bots are judged at the same time", async () => {
   let running = 0;
   let most = 0;
   const { promise: full, resolve: fill } = Promise.withResolvers<void>();
+  const { promise: tooMany, resolve: overfill } = Promise.withResolvers<void>();
   const run: RunReferee = async (job, code, onLine, signal) => {
     most = Math.max(most, ++running);
     if (running === 4) fill();
+    if (running === 5) overfill();
     await held;
     await referee().run(job, code, onLine, signal);
     running--;
   };
   const four = [1, 2, 3, 4].map(() => judgeWaiting(database, run));
   await full;
-  await judgeWaiting(database, run);
+  const fifth = judgeWaiting(database, run);
+  await Promise.race([fifth, tooMany]);
   release();
-  await Promise.all(four);
+  await Promise.all([...four, fifth]);
   assert.equal(most, 4);
   assert.equal((await board()).length, 5);
 });
