@@ -221,7 +221,7 @@ export const STEPS: readonly Step[] = [
           facts={[
             ["Each move", "Half a second."],
             ["Loading", "5 seconds, for the code outside make_move."],
-            ["Imports", "Python’s standard library."],
+            ["Imports", "Python’s standard library. A judged bot has no network and cannot write files."],
             ["print()", "Shows in the browser’s console."],
           ]}
         />
@@ -246,6 +246,7 @@ export const STEPS: readonly Step[] = [
         <p>After that it hangs a short word down from a letter with nothing around the squares below it.</p>
         <p>It never uses a blank or a swap, and it does not look at points. It scores about 41 in a game.</p>
         <p>Open it in the editor and change it, or keep the function’s first line and start over.</p>
+        <p>When it plays well, submit it. Its average over ten new games is its place on the leaderboard.</p>
       </>
     ),
   },

@@ -15,7 +15,7 @@ export default defineConfig({
   },
   webServer: {
     // The built site, because its headers and its bundled worker differ from `npm run dev`.
-    command: `npx next start -p ${PORT}`,
+    command: `node e2e/server.ts ${PORT}`,
     url: `http://localhost:${PORT}`,
     reuseExistingServer: false,
   },

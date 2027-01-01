@@ -30,7 +30,7 @@ test("a person watches a bot word by word, and can play there too", async ({ pag
   await expect(page.getByRole("button", { name: "New game" })).toBeVisible();
 
   await who.click();
-  await page.getByRole("option", { name: "Hangs Down Not tested" }).click();
+  await page.getByRole("option", { name: "Hangs Down Not entered" }).click();
   await expect(page.getByText("6 words left")).toBeVisible();
 
   await who.click();
@@ -45,7 +45,7 @@ test("a person watches a bot word by word, and can play there too", async ({ pag
 test("50 games in the browser score as they do in the terminal", async ({ page }) => {
   const seed = await fixSeed(page, 7);
   await writeBot(page, "Hangs Down", SAMPLE);
-  await page.getByRole("button", { name: "Test 50 games" }).click();
+  await page.getByRole("button", { name: "Test it on this computer first" }).click();
 
   const progress = page.getByRole("progressbar", { name: "Games played" });
   await expect(progress.locator("[data-game=playing]").first()).toBeVisible();
@@ -63,14 +63,17 @@ test("50 games in the browser score as they do in the terminal", async ({ page }
   const bars = await page.getByRole("table", { name: "Games by score" }).getByRole("cell").allTextContents();
   expect(bars.map(parseFloat).reduce((sum, each) => sum + each)).toBe(50);
 
-  await page.getByRole("link", { name: "Watch it play" }).click();
-  await page.getByRole("combobox").click();
-  await expect(page.getByRole("option", { name: `Hangs Down ${average}` })).toBeVisible();
+  // The editor lists the bots of a person who has more than one.
+  await page.getByRole("link", { name: "Edit code" }).click();
+  await page.getByRole("button", { name: "New bot" }).click();
+  await expect(page.getByLabel("Bot name")).toHaveValue("Draft 1");
+  await page.getByLabel("Bot name").fill("Hangs Right");
+  await expect(page.getByRole("link", { name: `Hangs Down ${average}` })).toBeVisible();
 });
 
 test("a stopped test keeps the games that finished", async ({ page }) => {
   await writeBot(page, "Slow", `import time\n${SAMPLE.replace("    letters =", "    time.sleep(0.1)\n    letters =")}`);
-  await page.getByRole("button", { name: "Test 50 games" }).click();
+  await page.getByRole("button", { name: "Test it on this computer first" }).click();
   const finished = page.locator("[data-game=finished]");
   await expect(finished.nth(3)).toBeVisible();
   await page.getByRole("button", { name: "Stop" }).click();
@@ -112,7 +115,7 @@ test("a bot stays in the browser, and its name cannot be used twice", async ({ p
   await expect(page.getByLabel("Bot name")).toHaveValue("Draft 1");
   await page.getByLabel("Bot name").fill("hangs down");
   await expect(page.getByText("You already use this name.")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Test 50 games" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Test it on this computer first" })).toBeDisabled();
 });
 
 // Intent: a person tests the code they see, never an older version or another bot.
@@ -124,7 +127,7 @@ test("code that the browser cannot save is not tested as its older version", asy
     };
   });
   await paste(page, `${SAMPLE}\n# changed`);
-  for (const name of ["Watch it play", "Test 50 games"]) {
+  for (const name of ["Watch it play", "Test it on this computer first"]) {
     await page.getByRole("button", { name }).click();
     await expect(page.getByText("This browser could not save the bot.")).toBeVisible();
     await expect(page).toHaveURL(/\/bot\?/);
@@ -160,7 +163,7 @@ test("a link to a bot never opens another one", async ({ page }) => {
   // This is the sample bot's id.
   await page.goto("/bot?id=first-word");
   await page.getByLabel("Bot name").fill("My own");
-  await page.getByRole("button", { name: "Test 50 games" }).click();
+  await page.getByRole("button", { name: "Test it on this computer first" }).click();
   await expect(page.getByRole("heading", { name: "Testing My own" })).toBeVisible();
 });
 
