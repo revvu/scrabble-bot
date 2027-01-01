@@ -1,4 +1,5 @@
 import { spawn } from "node:child_process";
+import { once } from "node:events";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -18,10 +19,11 @@ console.log(`The test database is ${url}`);
 
 const stop = () => site.kill("SIGTERM");
 for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"] as const) process.on(signal, stop);
-site.on("exit", (code) => {
-  postgres.once("exit", () => {
-    rmSync(folder, { recursive: true });
-    process.exit(code ?? 0);
-  });
+// A signal to the whole group can end Postgres first, so its end is awaited from the start.
+const postgresEnded = once(postgres, "exit");
+site.on("exit", async (code) => {
   postgres.kill("SIGINT");
+  await postgresEnded;
+  rmSync(folder, { recursive: true });
+  process.exit(code ?? 0);
 });

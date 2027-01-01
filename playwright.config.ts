@@ -18,5 +18,7 @@ export default defineConfig({
     command: `node e2e/server.ts ${PORT}`,
     url: `http://localhost:${PORT}`,
     reuseExistingServer: false,
+    // Without this the server is killed at once, and its database stays behind.
+    gracefulShutdown: { signal: "SIGTERM", timeout: 10_000 },
   },
 });
