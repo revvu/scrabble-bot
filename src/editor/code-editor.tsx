@@ -24,9 +24,10 @@ const look = EditorView.theme({
   "&.cm-focused": { outline: "none" },
   ".cm-scroller": { fontFamily: "var(--mono)", lineHeight: "33px" },
   ".cm-content": { padding: "10px 0" },
-  ".cm-line": { padding: "0 20px 0 19px" },
+  ".cm-line": { padding: "0 20px 0 5px" },
   ".cm-gutters": { background: "#fff", border: "0", color: "#6a737c", fontSize: "15px" },
-  ".cm-lineNumbers .cm-gutterElement": { minWidth: "33px", padding: "0" },
+  // The gap is part of the gutter, because code scrolled sideways passes under the gutter.
+  ".cm-lineNumbers .cm-gutterElement": { minWidth: "47px", padding: "0 14px 0 0" },
 });
 
 type CodeEditorProps = { initialCode: string; onChange: (code: string) => void };
