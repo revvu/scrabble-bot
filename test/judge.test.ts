@@ -188,8 +188,9 @@ test("a hostile bot passes only when its attack was tried to the end", async (t)
   assert.equal(await passes("return []"), false);
 });
 
-test("Vercel never judges without a sealed server", () => {
+test("bots are judged without a sealed server only for JUDGE=local, and never on Vercel", () => {
   assert.throws(() => chooseReferee({ NODE_ENV: "production", JUDGE: "local", VERCEL: "1" }), /Vercel refuses it/);
+  assert.throws(() => chooseReferee({ NODE_ENV: "production", JUDGE: "locale" }), /can be "sandbox" or "local"/);
   assert.equal(chooseReferee({ NODE_ENV: "production", JUDGE: "local" }), runLocalReferee);
   assert.notEqual(chooseReferee({ NODE_ENV: "production", VERCEL: "1" }), runLocalReferee);
 });

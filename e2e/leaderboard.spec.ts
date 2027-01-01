@@ -1,11 +1,17 @@
 import { expect, test, type Page } from "@playwright/test";
+import { spawn } from "node:child_process";
 import { readFileSync } from "node:fs";
+import { freePort } from "../scripts/postgres.ts";
 import { openFile, writeBot } from "./site.ts";
 
 const SAMPLE = readFileSync("bots/first_word.py", "utf8");
 
-/** Names stay taken, and every test here shares one database, which other tests may use too. */
-const newName = (start: string) => `${start} ${Math.random().toString(36).slice(2, 8)}`;
+/**
+ * Names stay taken, and every test here shares one database, which other tests may use too.
+ * The site refuses rude names, and these letters cannot spell one. Digits can: it reads 5 as S.
+ */
+const newName = (start: string) =>
+  `${start} ${Array.from({ length: 6 }, () => "bdgjlmpqvxz"[Math.floor(Math.random() * 11)]).join("")}`;
 
 async function submit(page: Page, name: string, code: string): Promise<void> {
   await writeBot(page, name, code);
@@ -90,6 +96,31 @@ test("a name that someone else uses cannot be submitted", async ({ page, browser
   await writeBot(other, name.toUpperCase(), SAMPLE);
   await expect(other.getByText("This name is taken.")).toBeVisible();
   await expect(other.getByRole("button", { name: "Submit to the leaderboard" })).toBeDisabled();
+});
+
+// Intent, from the README: the site refuses JUDGE=local with a database on another computer. Nobody
+// is at db.invalid, so an answer about the judge also shows that the database was not asked.
+test("a site whose judge cannot start stores no bot", async () => {
+  const port = await freePort();
+  const site = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-H", "127.0.0.1", "-p", `${port}`], {
+    stdio: "ignore",
+    env: { ...process.env, DATABASE_URL: "postgresql://a@db.invalid/b", JUDGE: "local" },
+  });
+  try {
+    const origin = `http://127.0.0.1:${port}`;
+    await expect(async () => void (await fetch(origin))).toPass({ timeout: 20_000 });
+    const response = await fetch(`${origin}/api/submissions`, {
+      method: "POST",
+      headers: { Origin: origin, "Content-Type": "application/json" },
+      body: JSON.stringify({ name: newName("Nowhere"), code: SAMPLE }),
+    });
+    expect(response.status).toBe(503);
+    expect(await response.json()).toEqual({
+      problem: "The judge of this site is not set up correctly, so bots cannot be submitted.",
+    });
+  } finally {
+    site.kill();
+  }
 });
 
 // The built site checks judged games with the whole dictionary, which is two files. EW is only in

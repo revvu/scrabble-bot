@@ -1,5 +1,5 @@
 import { BOT_FILE_LIMIT_BYTES, TOO_LARGE } from "../../../runner/limits.ts";
-import { acceptsBotsFrom } from "../../../judge/choose-referee.ts";
+import { acceptsBotsFrom, chooseReferee } from "../../../judge/choose-referee.ts";
 import { keepPerson } from "../../../server/cookie.ts";
 import { NotAccepted, submitBot } from "../../../server/submit-bot.ts";
 import { answer, judgeAfterwards, refuse, withDatabase } from "../../../server/web.ts";
@@ -14,6 +14,13 @@ const LONGEST_BODY = BOT_FILE_LIMIT_BYTES * 6 + 1_000;
 export async function POST(request: Request): Promise<Response> {
   // Another site could otherwise use up a person's submissions for the day.
   if (!isFromThisSite(request)) return refuse("Bots can only be submitted from this site.", 403);
+  // Checked before the code is stored: a judge that cannot start would leave it waiting for good.
+  try {
+    chooseReferee();
+  } catch (error) {
+    console.error(error);
+    return refuse("The judge of this site is not set up correctly, so bots cannot be submitted.", 503);
+  }
   if (!acceptsBotsFrom(request.headers.get("host"))) {
     return refuse("This site judges bots on its own computer, so they can only be submitted there.", 403);
   }

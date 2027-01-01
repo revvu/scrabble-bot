@@ -107,7 +107,13 @@ test("people who submit at the same moment do not overfill the line", async () =
 
 // A file can hold 100,000 characters. Work that grows with the square of that takes minutes.
 test("a file that is mostly spaces is accepted at once", { timeout: 5_000 }, async () => {
-  await submit(ann, "Otto", `a = 1${" ".repeat(99_000)}+ 2`);
+  const code = `a = 1${" ".repeat(99_000)}+ 2`;
+  const id = await submit(ann, "Otto", code);
+  const stored = await database.query(
+    "select name, status, code from submissions join bots on bots.id = bot_id where submissions.id = $1",
+    [id],
+  );
+  assert.deepEqual(stored, [{ name: "Otto", status: "queued", code }]);
 });
 
 test("a person can submit five times a day, and others still can", async () => {
