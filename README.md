@@ -138,7 +138,9 @@ Every line should start with `ok`. The access that the second command saves last
 
 Both need Postgres on your path, and start an empty one of their own.
 
-## Notices
+## Licence and notices
+
+The code is under the [MIT licence](LICENSE). The word list keeps its own terms.
 
 The dictionary is the public domain ENABLE word list with 9 additions. See [data/NOTICE.md](data/NOTICE.md).
 
