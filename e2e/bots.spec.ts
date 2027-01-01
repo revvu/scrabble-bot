@@ -75,6 +75,7 @@ test("a stopped test keeps the games that finished", async ({ page }) => {
   await expect(finished.nth(3)).toBeVisible();
   await page.getByRole("button", { name: "Stop" }).click();
   const scores = await finished.allTextContents();
+  expect(scores.length).toBeGreaterThanOrEqual(4);
   expect(scores.length).toBeLessThan(50);
   await page.waitForTimeout(1500);
   await expect(finished).toHaveText(scores);
