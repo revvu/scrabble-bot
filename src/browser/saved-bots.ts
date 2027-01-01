@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { NAME_LENGTH } from "../submit/rules.ts";
 
 export type SavedBot = {
   id: string;
@@ -12,7 +13,7 @@ export type SavedBot = {
 };
 
 const KEY = "scrabble-bot.bots";
-export const NAME_LENGTH = { min: 3, max: 24 };
+export { NAME_LENGTH };
 
 /** A new bot gets its id from crypto.randomUUID(). Others, such as the sample bot's, are not for saving. */
 export function isNewBotId(id: string): boolean {

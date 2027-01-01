@@ -13,6 +13,7 @@
     "copy-runtime": "node scripts/copy-runtime.ts",
     "bot": "node src/cli.ts",
     "judge": "node scripts/judge.ts",
+    "database": "node scripts/database.ts",
     "typecheck": "next typegen && tsc",
     "test": "node --test \"test/*.test.ts\"",
     "check": "npm run typecheck && npm test",

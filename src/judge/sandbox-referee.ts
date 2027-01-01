@@ -3,10 +3,8 @@ import { join } from "node:path";
 import { Writable } from "node:stream";
 import { Sandbox } from "@vercel/sandbox";
 import { JUDGING_LIMIT_MS } from "./limits.ts";
+import { REFEREE_FOLDERS } from "./referee-folders.ts";
 import { splitLines, type RunReferee } from "./run-referee.ts";
-
-/** Everything the referee needs, and nothing else of the site. next.config.ts ships the same. */
-export const REFEREE_FOLDERS = ["src/engine", "src/runner", "src/referee", "data"];
 
 /** The part of a sandbox that judging uses. */
 export type JudgingSandbox = Pick<Sandbox, "writeFiles" | "stop"> & {

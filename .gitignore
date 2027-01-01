@@ -7,3 +7,6 @@ public/runtime/
 test-results/
 playwright-report/
 *.tsbuildinfo
+.env*
+!.env.example
+.local

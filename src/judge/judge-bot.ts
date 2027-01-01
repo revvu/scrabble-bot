@@ -7,13 +7,21 @@ import type { Dictionary } from "../engine/dictionary.ts";
 import { JUDGING_LIMIT_MS } from "./limits.ts";
 import type { RunReferee } from "./run-referee.ts";
 
-export type JudgedGame = { number: number; game: Game; ending: Ending | undefined; slowestMs: number };
+export type JudgedGame = {
+  number: number;
+  firstRack: readonly string[];
+  game: Game;
+  ending: Ending | undefined;
+  slowestMs: number;
+};
 
 export type Judging = {
   run: RunReferee;
   code: string;
   key: string;
   games: number[];
+  /** The bot is loaded, and its games begin. */
+  onReady?: () => Promise<void>;
   /** Waited for before the next one, so games are saved in order. */
   onGame: (game: JudgedGame) => Promise<void>;
   signal?: AbortSignal;
@@ -31,6 +39,7 @@ function cleanReason(reason: string): string {
 export function checkGame(key: string, report: GameReport, dictionary: Dictionary): JudgedGame {
   const random = secretRandom(key, report.number);
   let game = startGame(random);
+  const firstRack = game.rack;
   for (const answer of report.moves) {
     const read = readMove(answer);
     const result = read.legal ? playMove(game, read.move, dictionary, random) : read;
@@ -41,14 +50,15 @@ export function checkGame(key: string, report: GameReport, dictionary: Dictionar
     throw new Error(`Game ${report.number} is reported as ended at the wrong word.`);
   }
   const ending = report.ending && { ...report.ending, reason: cleanReason(report.ending.reason) };
-  return { number: report.number, game, ending, slowestMs: report.slowestMs };
+  return { number: report.number, firstRack, game, ending, slowestMs: report.slowestMs };
 }
 
 /**
  * Judges a bot. Returns why it was refused, when it could not be loaded. Rejects when the judge
  * itself failed, and the games handed over before that still count.
  */
-export async function judgeBot({ run, code, key, games, onGame, signal }: Judging): Promise<string | undefined> {
+export async function judgeBot(judging: Judging): Promise<string | undefined> {
+  const { run, code, key, games, onReady, onGame, signal } = judging;
   const dictionary = loadDictionary();
   const left = new Set(games);
   const limit = AbortSignal.timeout(JUDGING_LIMIT_MS);
@@ -59,6 +69,7 @@ export async function judgeBot({ run, code, key, games, onGame, signal }: Judgin
 
   const handle = async (line: string) => {
     const message = JSON.parse(line) as RefereeMessage;
+    if (message.kind === "ready") await onReady?.();
     if (message.kind === "refused") refused = cleanReason(message.reason);
     if (message.kind === "done") finished = true;
     if (message.kind !== "game") return;
