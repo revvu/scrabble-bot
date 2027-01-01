@@ -2,9 +2,13 @@ import type { Game } from "../engine/game.ts";
 import { countLetters } from "../engine/letters.ts";
 import { LOAD_LIMIT_MS, MOVE_LIMIT_MS } from "./limits.ts";
 
-export type BotAnswer = ({ ok: true; answer: unknown } | { ok: false; reason: string }) & {
-  tookMs: number;
-};
+/** Why a game ended before its last word. */
+export type EndCause = "late" | "illegal" | "failed";
+
+export type BotAnswer = (
+  | { ok: true; answer: unknown }
+  | { ok: false; cause: EndCause; reason: string }
+) & { tookMs: number };
 
 /** A bot that can be asked for moves, wherever its Python runs. */
 export type Bot = {

@@ -13,16 +13,36 @@ import {
   type BotAnswer,
 } from "./bot.ts";
 import { LOAD_LIMIT_MS, MOVE_LIMIT_MS } from "./limits.ts";
-import { WORD_LIST_FILES } from "./word-lists.ts";
+import { readWordLists } from "./word-lists.ts";
 
 type Message = { kind: string; body: string };
 
-const HOST = fileURLToPath(new URL("bot_host.py", import.meta.url));
 const LONGEST_MESSAGE = 100_000;
 const IN_OWN_GROUP = process.platform !== "win32";
 
-function botEnvironment(): NodeJS.ProcessEnv {
-  const environment = { ...process.env };
+/** How a bot's process is started and stopped. */
+export type Launcher = {
+  /** bot_host.py, with bot_contract.py beside it. */
+  host: string;
+  /** The program and arguments that run a command as the bot. */
+  command: (program: string, args: string[]) => [program: string, args: string[]];
+  environment: NodeJS.ProcessEnv;
+  /** Where a bot's print() goes. */
+  output: "inherit" | "ignore";
+  /** Stops programs that the bot moved out of its own process group. */
+  stopRest: () => void;
+};
+
+export const ordinaryProgram: Launcher = {
+  host: fileURLToPath(new URL("bot_host.py", import.meta.url)),
+  command: (program, args) => [program, args],
+  environment: process.env,
+  output: "inherit",
+  stopRest: () => {},
+};
+
+function botEnvironment(launcher: Launcher): NodeJS.ProcessEnv {
+  const environment = { ...launcher.environment };
   for (const name of Object.keys(environment)) {
     if (name.startsWith("PYTHON")) delete environment[name];
   }
@@ -34,15 +54,17 @@ function botEnvironment(): NodeJS.ProcessEnv {
 class BotProcess {
   readonly #child: ChildProcessByStdio<Writable, Readable, null>;
   readonly #stopWithRunner = () => this.stop();
+  readonly #stopRest: () => void;
   #unread = "";
   #deliver: ((message: Message) => void) | undefined;
   #ended: string | undefined;
 
-  constructor(python: string, file: string) {
+  constructor(python: string, file: string, launcher: Launcher) {
+    this.#stopRest = launcher.stopRest;
     // -S and -s leave installed packages out: a bot may use the standard library only.
-    this.#child = spawn(python, ["-S", "-s", HOST, file, ...WORD_LIST_FILES], {
-      stdio: ["pipe", "pipe", "inherit"],
-      env: botEnvironment(),
+    this.#child = spawn(...launcher.command(python, ["-S", "-s", launcher.host, file]), {
+      stdio: ["pipe", "pipe", launcher.output],
+      env: botEnvironment(launcher),
       // Its own group, so that stopping a bot also stops programs it started.
       detached: IN_OWN_GROUP,
     });
@@ -54,6 +76,8 @@ class BotProcess {
       this.#end(`the bot's process ended by itself (${signal ?? `exit code ${code}`})`);
     });
     process.once("exit", this.#stopWithRunner);
+    // Sent, and not read by the bot's process from files, so that the files can be closed to it.
+    this.#child.stdin.write(JSON.stringify(readWordLists()) + "\n");
   }
 
   get running(): boolean {
@@ -82,6 +106,7 @@ class BotProcess {
     process.off("exit", this.#stopWithRunner);
     const { pid } = this.#child;
     if (pid === undefined) return;
+    this.#stopRest();
     try {
       process.kill(IN_OWN_GROUP ? -pid : pid, "SIGKILL");
     } catch {
@@ -115,17 +140,19 @@ class BotProcess {
 export class PythonBot implements Bot {
   readonly #file: string;
   readonly #python: string;
+  readonly #launcher: Launcher;
   #process: BotProcess | undefined;
 
-  constructor(file: string, python: string) {
+  constructor(file: string, python: string, launcher = ordinaryProgram) {
     this.#file = file;
     this.#python = python;
+    this.#launcher = launcher;
   }
 
   async load(): Promise<string | undefined> {
     if (this.#process?.running) return undefined;
     this.#process?.stop();
-    this.#process = new BotProcess(this.#python, this.#file);
+    this.#process = new BotProcess(this.#python, this.#file, this.#launcher);
     const { kind, body } = await this.#process.ask(undefined, LOAD_LIMIT_MS);
     if (kind === "ready") return undefined;
     this.stop();
@@ -139,9 +166,10 @@ export class PythonBot implements Bot {
     const { kind, body } = await this.#process!.ask(describePosition(game), MOVE_LIMIT_MS);
     const tookMs = performance.now() - started;
     if (kind === "move") return { ok: true, answer: parseBody(body), tookMs };
-    if (kind === "error") return { ok: false, reason: moveFailure(body), tookMs };
+    if (kind === "error") return { ok: false, cause: "failed", reason: moveFailure(body), tookMs };
     this.stop();
-    return { ok: false, reason: kind === "late" ? LATE_MOVE : body, tookMs };
+    const late = kind === "late";
+    return { ok: false, cause: late ? "late" : "failed", reason: late ? LATE_MOVE : body, tookMs };
   }
 
   stop(): void {

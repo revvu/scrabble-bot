@@ -5,15 +5,16 @@ Each message is one line. This program writes:
     failed "what happened"  the bot could not be loaded
     move [...]              the bot's answer
     error "what happened"   make_move() raised an error
-The runner writes one position as JSON for each move.
+The runner writes the word lists as JSON first, and then one position for each move.
 """
 
+import json
 import os
 import sys
 
 import bot_contract
 
-BOT_FILE, *WORD_LISTS = sys.argv[1:]
+BOT_FILE = sys.argv[1]
 
 # The bot gets its own standard streams, so a print() cannot be taken for a message.
 requests = os.fdopen(os.dup(0), "r", encoding="utf-8")
@@ -37,7 +38,7 @@ def read(path):
 def main():
     # Otherwise a bot could import the runner's own files.
     del sys.path[0]
-    check_word = bot_contract.make_check_word(read(path).decode("ascii") for path in WORD_LISTS)
+    check_word = bot_contract.make_check_word(json.loads(requests.readline()))
     bot, problem = bot_contract.load(read(BOT_FILE), BOT_FILE, check_word)
     if problem is not None:
         send("failed", problem)

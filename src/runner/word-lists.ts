@@ -6,6 +6,10 @@ export const WORD_LIST_FILES = ["enable.txt", "additions.txt"].map((name) =>
   fileURLToPath(new URL(`../../data/${name}`, import.meta.url)),
 );
 
+export function readWordLists(): string[] {
+  return WORD_LIST_FILES.map((file) => readFileSync(file, "utf8"));
+}
+
 export function loadDictionary(): Dictionary {
-  return createDictionary(...WORD_LIST_FILES.map((file) => readFileSync(file, "utf8")));
+  return createDictionary(...readWordLists());
 }

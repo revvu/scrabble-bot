@@ -94,9 +94,15 @@ export class BrowserBot implements Bot {
     const request = { kind: "move", position: describePosition(game) } as const;
     const { kind, body, tookMs } = await this.#worker!.ask(request, MOVE_LIMIT_MS);
     if (kind === "move") return { ok: true, answer: parseBody(body), tookMs };
-    if (kind === "error") return { ok: false, reason: moveFailure(body), tookMs };
+    if (kind === "error") return { ok: false, cause: "failed", reason: moveFailure(body), tookMs };
     this.stop();
-    return { ok: false, reason: kind === "late" ? LATE_MOVE : body, tookMs: Math.min(tookMs, MOVE_LIMIT_MS) };
+    const late = kind === "late";
+    return {
+      ok: false,
+      cause: late ? "late" : "failed",
+      reason: late ? LATE_MOVE : body,
+      tookMs: Math.min(tookMs, MOVE_LIMIT_MS),
+    };
   }
 
   stop(): void {
