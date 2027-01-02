@@ -58,10 +58,8 @@ export function LetterCurve({ counts, before, durationMs = 0, plotHeight = 206 }
   const bottom = TOP + plotHeight;
   const x = (index: number) => LEFT + index * STEP;
   const y = (count: number) => bottom - (count / MOST) * plotHeight;
-  const path = (values: LetterCounts) =>
-    smoothPath(LETTERS.map((letter, index) => ({ x: x(index), y: y(values[letter]!) })));
   const left = new Set(before ? LETTERS.filter((letter) => counts[letter]! < before[letter]!) : []);
-  const now = path(shown);
+  const now = smoothPath(LETTERS.map((letter, index) => ({ x: x(index), y: y(shown[letter]!) })));
 
   function point(event: PointerEvent<SVGSVGElement>) {
     const box = event.currentTarget.getBoundingClientRect();
@@ -73,11 +71,6 @@ export function LetterCurve({ counts, before, durationMs = 0, plotHeight = 206 }
   return (
     <section className={styles.curve} aria-label="Letters in the bag">
       <h2 className={styles.title}>Letters in the bag</h2>
-      <ul className={styles.key}>
-        <Key label="Full bag" dashed />
-        {before && <Key label="Before" color="var(--red)" width={2} />}
-        <Key label="Now" color="var(--dark-blue)" width={3.5} />
-      </ul>
       <div style={{ position: "relative" }}>
         <svg
           className={styles.chart}
@@ -97,8 +90,6 @@ export function LetterCurve({ counts, before, durationMs = 0, plotHeight = 206 }
             </g>
           ))}
           <path d={`${now} L${x(26)} ${bottom} L${LEFT} ${bottom} Z`} fill="var(--blue)" fillOpacity="0.2" />
-          <path d={path(FULL_BAG)} fill="none" stroke="var(--ink)" strokeWidth="1.5" strokeLinecap="round" strokeDasharray="2 5" />
-          {before && <path d={path(before)} fill="none" stroke="var(--red)" strokeWidth="2" />}
           <path data-curve="now" d={now} fill="none" stroke="var(--dark-blue)" strokeWidth="3.5" strokeLinejoin="round" />
           {pointed !== undefined && (
             <rect x={x(pointed) - 0.5} y={TOP} width="1" height={plotHeight} fill="var(--ink)" opacity="0.5" />
@@ -160,20 +151,5 @@ export function LetterCurve({ counts, before, durationMs = 0, plotHeight = 206 }
         ))}
       </ul>
     </section>
-  );
-}
-
-function Key({ label, color = "var(--ink)", width, dashed }: { label: string; color?: string; width?: number; dashed?: boolean }) {
-  return (
-    <li>
-      <svg width="22" height="6" viewBox="0 0 22 6" aria-hidden="true">
-        {dashed ? (
-          <path d="M1 3H21" stroke={color} strokeWidth="1.8" strokeLinecap="round" strokeDasharray="2 5" />
-        ) : (
-          <path d="M0 3H22" stroke={color} strokeWidth={width} />
-        )}
-      </svg>
-      {label}
-    </li>
   );
 }
